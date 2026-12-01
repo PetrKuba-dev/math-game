@@ -1,0 +1,84 @@
+export type GamePhase = 'start' | 'playing' | 'feedback' | 'shop' | 'gameOver'
+
+export type TaskType =
+  | 'calculation'
+  | 'missing-number'
+  | 'comparison'
+  | 'multi-step'
+
+export type TaskDifficulty = 'easy' | 'medium' | 'hard'
+
+export type Operation = '+' | '-' | '*' | '/'
+
+export type ComparisonSign = '<' | '>' | '='
+
+export type AnswerMode = 'choice' | 'numpad' | 'comparison'
+
+export type TaskPartKind = 'number' | 'operator' | 'blank' | 'paren' | 'equals'
+
+export interface TaskPart {
+  kind: TaskPartKind
+  value: string
+}
+
+export interface MathTask {
+  id: string
+  type: TaskType
+  difficulty: TaskDifficulty
+  question: string
+  parts: TaskPart[]
+  answer: number | ComparisonSign
+  answerMode: AnswerMode
+  choices?: number[]
+  reward: number
+  operands: number[]
+  operation?: Operation
+  hint: string
+  fingerprint: string
+}
+
+export interface Inventory {
+  hint: number
+  skip: number
+  potion: number
+}
+
+export type InventoryItemId = keyof Inventory
+
+export interface PlayerStats {
+  correct: number
+  wrong: number
+  coinsEarned: number
+}
+
+export interface FeedbackState {
+  correct: boolean
+  givenAnswer: number | ComparisonSign | string
+  earnedCoins: number
+}
+
+export interface GameState {
+  phase: GamePhase
+  level: number
+  hearts: number
+  coins: number
+  inventory: Inventory
+  task: MathTask | null
+  hintUsedOnTask: boolean
+  shownHint: string | null
+  feedback: FeedbackState | null
+  stats: PlayerStats
+  bestLevel: number
+  recentFingerprints: string[]
+  recentTypes: TaskType[]
+  recentAnswerModes: AnswerMode[]
+  soundEnabled: boolean
+}
+
+export interface ShopItem {
+  id: InventoryItemId
+  name: string
+  description: string
+  price: number
+  icon: string
+}

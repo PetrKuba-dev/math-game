@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", system-ui, sans-serif;
+  --color-arcade-bg: #1a0b3c;
+  --color-arcade-purple: #6c3ce1;
+  --color-arcade-pink: #ff4d9e;
+  --color-arcade-cyan: #2de2e6;
+  --color-arcade-yellow: #ffd166;
+  --color-arcade-green: #06d6a0;
+  --color-arcade-red: #ef476f;
+  --color-arcade-orange: #ff9f1c;
+  --color-arcade-blue: #4cc9f0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-display);
+  background: radial-gradient(ellipse at top, #3a1a7a 0%, #1a0b3c 45%, #0d0520 100%);
+  color: white;
+  overflow: hidden;
+  user-select: none;
+}
+
+.glow-current {
+  box-shadow:
+    0 0 0 3px rgba(255, 209, 102, 0.55),
+    0 0 24px 6px rgba(255, 209, 102, 0.45);
+}
+
+.glow-soft {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.float-soft {
+  animation: float-soft 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-soft {
+    animation: none;
+  }
+}

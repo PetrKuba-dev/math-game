@@ -1,0 +1,60 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { getLevelWindow, isCommercialLevel } from '../../game/engine/selectors'
+
+interface LevelProgressProps {
+  level: number
+}
+
+function bubbleTone(level: number, current: number): string {
+  if (level < current) return 'bg-emerald-400/80 text-slate-900'
+  if (level === current) return 'bg-arcade-yellow text-slate-900 glow-current scale-125 z-10'
+  const step = Math.min(4, Math.floor((level - current) / 3))
+  const future = [
+    'bg-violet-400/70',
+    'bg-fuchsia-400/70',
+    'bg-orange-400/70',
+    'bg-rose-400/70',
+    'bg-red-500/70',
+  ]
+  return `${future[step]} text-white`
+}
+
+export function LevelProgress({ level }: LevelProgressProps) {
+  const windowLevels = getLevelWindow(level)
+
+  return (
+    <div className="flex items-center justify-center gap-2 sm:gap-3 py-2">
+      <AnimatePresence initial={false} mode="popLayout">
+        {windowLevels.map((value) => {
+          const isCurrent = value === level
+          const isDone = value < level
+          const isShop = isCommercialLevel(value)
+          return (
+            <motion.div
+              key={value}
+              layout
+              initial={{ opacity: 0, y: -12, scale: 0.8 }}
+              animate={{ opacity: 1, y: 0, scale: isCurrent ? 1.25 : 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.8 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+              className={[
+                'relative flex h-12 w-12 items-center justify-center rounded-full font-bold text-lg',
+                bubbleTone(value, level),
+              ].join(' ')}
+            >
+              <span>{value}</span>
+              {isDone && (
+                <span className="absolute -right-1 -top-1 text-xs">✓</span>
+              )}
+              {isShop && (
+                <span className="absolute -bottom-1 text-sm" aria-hidden>
+                  🛒
+                </span>
+              )}
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
+    </div>
+  )
+}
