@@ -161,7 +161,7 @@ describe('gameReducer', () => {
   })
 
   it('ignores answer outside playing phase', () => {
-    const state = playing({ phase: 'feedback', feedback: { correct: true, givenAnswer: 2, earnedCoins: 2 } })
+    const state = playing({ phase: 'feedback', feedback: { correct: true, givenAnswer: 2, earnedCoins: 2, gameOver: false } })
     const next = gameReducer(state, { type: 'ANSWER', value: 2 })
     expect(next).toEqual(state)
   })

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
-import { gameConfig } from '../../config/gameConfig'
+// import { gameConfig } from '../../config/gameConfig'
 import type { GameState, InventoryItemId } from '../../game/engine/gameTypes'
-import { canBuyItem, canUsePotion } from '../../game/engine/selectors'
+import { canBuyItem } from '../../game/engine/selectors'
 import { SHOP_ITEMS } from '../../game/economy/shopConfig'
 import { Button } from '../ui/Button'
 import { CoinsDisplay } from '../game/CoinsDisplay'
@@ -20,7 +20,7 @@ interface ShopScreenProps {
 export function ShopScreen({
   state,
   onBuy,
-  onUsePotion,
+  // onUsePotion,
   onContinue,
   onToggleSound,
 }: ShopScreenProps) {
