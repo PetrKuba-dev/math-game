@@ -57,6 +57,16 @@ describe('gameReducer', () => {
     expect(over.hearts).toBe(0)
   })
 
+  it('stays on the same level and task after a wrong answer', () => {
+    const answered = gameReducer(playing({ hearts: 3 }), { type: 'ANSWER', value: 9 })
+    const next = gameReducer(answered, { type: 'ADVANCE', seed: 5 })
+    expect(next.phase).toBe('playing')
+    expect(next.level).toBe(1)
+    expect(next.task).toEqual(answered.task)
+    expect(next.feedback).toBeNull()
+    expect(next.hearts).toBe(2)
+  })
+
   it('goes to game over at zero hearts', () => {
     const answered = gameReducer(playing({ hearts: 1 }), { type: 'ANSWER', value: 0 })
     const next = gameReducer(answered, { type: 'ADVANCE', seed: 42 })

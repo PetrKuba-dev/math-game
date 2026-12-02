@@ -32,14 +32,14 @@ export function MathTask({
   onAnswer,
 }: MathTaskProps) {
   return (
-    <div className="relative flex w-full flex-col items-center gap-6">
-      <div className="flex items-center gap-3">
-        <span className="rounded-full bg-white/15 px-4 py-1 text-sm font-semibold">
+    <div className="relative flex w-full flex-col items-center gap-4 sm:gap-6">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold sm:px-4">
           Level {level}
         </span>
         <span
           className={[
-            'rounded-full px-4 py-1 text-sm font-semibold',
+            'rounded-full px-3 py-1 text-sm font-semibold sm:px-4',
             difficultyColor[task.difficulty],
           ].join(' ')}
         >
@@ -50,7 +50,7 @@ export function MathTask({
       <TaskRenderer task={task} />
 
       {hint && (
-        <div className="max-w-lg rounded-2xl bg-arcade-cyan/20 px-4 py-3 text-center text-lg text-arcade-cyan">
+        <div className="max-w-lg rounded-2xl bg-arcade-cyan/20 px-3 py-2 text-center text-base text-arcade-cyan sm:px-4 sm:py-3 sm:text-lg">
           💡 {hint}
         </div>
       )}

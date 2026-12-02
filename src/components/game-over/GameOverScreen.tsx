@@ -15,7 +15,7 @@ export function GameOverScreen({
   onToggleSound,
 }: GameOverScreenProps) {
   return (
-    <div className="relative flex h-full flex-col items-center justify-center gap-6 p-6 text-center">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center sm:p-6">
       <div className="absolute right-4 top-4">
         <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
       </div>
@@ -23,10 +23,10 @@ export function GameOverScreen({
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="rounded-3xl bg-black/35 px-8 py-10 glow-soft"
+        className="w-full max-w-md rounded-3xl bg-black/35 px-5 py-8 glow-soft sm:px-8 sm:py-10"
       >
-        <div className="text-6xl mb-3">💀</div>
-        <h1 className="text-4xl font-bold text-arcade-pink">Konec hry</h1>
+        <div className="mb-3 text-5xl sm:text-6xl">💀</div>
+        <h1 className="text-3xl font-bold text-arcade-pink sm:text-4xl">Konec hry</h1>
         <p className="mt-2 text-white/70">Došly ti životy. Zkus to znovu!</p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 text-left">
@@ -37,7 +37,7 @@ export function GameOverScreen({
           <Stat label="Získané mince" value={state.stats.coinsEarned} wide />
         </div>
 
-        <Button size="lg" className="mt-8 min-w-52" onClick={onRestart}>
+        <Button size="lg" className="mt-8 w-full min-w-52 sm:w-auto" onClick={onRestart}>
           Hrát znovu
         </Button>
       </motion.div>

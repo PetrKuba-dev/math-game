@@ -28,27 +28,32 @@ export function ShopScreen({
     <motion.div
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mx-auto flex h-full w-full max-w-5xl flex-col gap-6 p-6"
+      className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-4 p-4 sm:gap-6 sm:p-6"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-arcade-yellow">🛒 Obchod</h1>
-          <p className="text-white/70">Level {state.level} dokončen — vyber odměny!</p>
+          <h1 className="text-2xl font-bold text-arcade-yellow sm:text-3xl">
+            🛒 Obchod
+          </h1>
+          <p className="mt-1 text-sm text-white/70 sm:text-base">
+            Level {state.level} dokončen — vyber odměny!
+          </p>
         </div>
         <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
       </div>
 
-      <div className="flex items-center justify-between gap-4 rounded-3xl bg-black/25 px-5 py-4">
+      <div className="flex items-center justify-between gap-4 rounded-3xl bg-black/25 px-4 py-3 sm:px-5 sm:py-4">
         <HeartsDisplay hearts={state.hearts} />
         <CoinsDisplay coins={state.coins} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {SHOP_ITEMS.map((item) => {
-          const warning =
-            item.id === 'potion' && state.hearts >= gameConfig.hearts.max
-              ? 'Teď ho nepotřebuješ — můžeš ho koupit do zásoby.'
-              : null
+          // const warning =
+          //   item.id === 'potion' && state.hearts >= gameConfig.hearts.max
+          //     ? 'Teď ho nepotřebuješ — můžeš ho koupit do zásoby.'
+          //     : null
+          const warning = null;
           return (
             <ShopItemCard
               key={item.id}
@@ -62,15 +67,16 @@ export function ShopScreen({
         })}
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-        <Button
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t border-white/10 bg-[#1a0b3c]/95 py-3 backdrop-blur-sm sm:static sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:py-0 sm:backdrop-blur-none pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0">
+        {/* <Button
           variant="ghost"
+          className="w-full sm:w-auto"
           disabled={!canUsePotion(state)}
           onClick={onUsePotion}
         >
           Použít lektvar
-        </Button>
-        <Button size="lg" onClick={onContinue}>
+        </Button> */}
+        <Button size="lg" className="w-full sm:w-auto" onClick={onContinue}>
           Pokračovat
         </Button>
       </div>

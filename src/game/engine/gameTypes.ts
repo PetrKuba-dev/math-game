@@ -55,6 +55,7 @@ export interface FeedbackState {
   correct: boolean
   givenAnswer: number | ComparisonSign | string
   earnedCoins: number
+  gameOver: boolean
 }
 
 export interface GameState {

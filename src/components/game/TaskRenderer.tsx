@@ -7,7 +7,7 @@ interface TaskRendererProps {
 export function TaskRenderer({ task }: TaskRendererProps) {
   return (
     <div
-      className="flex flex-wrap items-center justify-center gap-2 text-5xl sm:text-6xl font-bold tracking-wide"
+      className="flex flex-wrap items-center justify-center gap-2 text-4xl font-bold tracking-wide sm:text-5xl md:text-6xl"
       aria-label={task.question}
     >
       {task.parts.map((part, index) => {

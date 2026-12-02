@@ -27,7 +27,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="h-full">
+      <div className="min-h-dvh">
         {state.phase === 'start' && (
           <StartScreen
             bestLevel={state.bestLevel}

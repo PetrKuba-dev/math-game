@@ -153,6 +153,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             correct: true,
             givenAnswer: action.value,
             earnedCoins: earned,
+            gameOver: false,
           },
           stats: {
             ...state.stats,
@@ -171,6 +172,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           correct: false,
           givenAnswer: action.value,
           earnedCoins: 0,
+          gameOver: hearts <= 0,
         },
         stats: {
           ...state.stats,
@@ -191,6 +193,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           shownHint: null,
           bestLevel: Math.max(state.bestLevel, completedLevel),
         }
+      }
+      if (state.feedback && !state.feedback.correct) {
+        // Wrong answer: stay on the same level and let the player retry.
+        return { ...state, phase: 'playing', feedback: null }
       }
       return goToNextAfterLevel(state, completedLevel, action.seed)
     }

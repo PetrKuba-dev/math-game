@@ -7,7 +7,7 @@ interface LevelProgressProps {
 
 function bubbleTone(level: number, current: number): string {
   if (level < current) return 'bg-emerald-400/80 text-slate-900'
-  if (level === current) return 'bg-arcade-yellow text-slate-900 glow-current scale-125 z-10'
+  if (level === current) return 'bg-arcade-yellow text-slate-900 glow-current scale-125 z-10 mx-4'
   const step = Math.min(4, Math.floor((level - current) / 3))
   const future = [
     'bg-violet-400/70',
@@ -23,7 +23,7 @@ export function LevelProgress({ level }: LevelProgressProps) {
   const windowLevels = getLevelWindow(level)
 
   return (
-    <div className="flex items-center justify-center gap-2 sm:gap-3 py-2">
+    <div className="flex items-center justify-center gap-1.5 pb-4 sm:gap-3">
       <AnimatePresence initial={false} mode="popLayout">
         {windowLevels.map((value) => {
           const isCurrent = value === level
@@ -38,7 +38,7 @@ export function LevelProgress({ level }: LevelProgressProps) {
               exit={{ opacity: 0, y: 12, scale: 0.8 }}
               transition={{ type: 'spring', stiffness: 380, damping: 28 }}
               className={[
-                'relative flex h-12 w-12 items-center justify-center rounded-full font-bold text-lg',
+                'relative flex h-9 w-9 items-center justify-center rounded-full text-base font-bold sm:h-12 sm:w-12 sm:text-lg',
                 bubbleTone(value, level),
               ].join(' ')}
             >

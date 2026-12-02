@@ -9,9 +9,11 @@ interface NumberPadProps {
 export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
   const [value, setValue] = useState('')
 
+  // Reset the input whenever an answer is submitted (pad gets disabled),
+  // so the player starts from a clean state when retrying after a wrong answer.
   useEffect(() => {
-    setValue('')
-  }, [])
+    if (disabled) setValue('')
+  }, [disabled])
 
   useEffect(() => {
     if (disabled) return
@@ -39,7 +41,7 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
-      <div className="rounded-2xl bg-black/30 px-4 py-3 text-center text-4xl font-bold tracking-widest min-h-16">
+      <div className="min-h-14 rounded-2xl bg-black/30 px-4 py-3 text-center text-3xl font-bold tracking-widest sm:min-h-16 sm:text-4xl">
         {value || <span className="text-white/30">?</span>}
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -47,9 +49,9 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
           <Button
             key={digit}
             variant="ghost"
-            size="lg"
+            size="md"
             disabled={disabled}
-            className="min-h-14 text-2xl bg-white/15"
+            className="min-h-12 bg-white/15 text-2xl"
             onClick={() => append(digit)}
           >
             {digit}
@@ -57,27 +59,27 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
         ))}
         <Button
           variant="ghost"
-          size="lg"
+          size="md"
           disabled={disabled}
-          className="min-h-14 text-xl bg-white/15"
+          className="min-h-12 bg-white/15 text-xl sm:min-h-14"
           onClick={() => setValue((prev) => prev.slice(0, -1))}
         >
           ⌫
         </Button>
         <Button
           variant="ghost"
-          size="lg"
+          size="md"
           disabled={disabled}
-          className="min-h-14 text-2xl bg-white/15"
+          className="min-h-12 bg-white/15 text-2xl sm:min-h-14"
           onClick={() => append('0')}
         >
           0
         </Button>
         <Button
           variant="success"
-          size="lg"
+          size="md"
           disabled={disabled || value === ''}
-          className="min-h-14 text-lg"
+          className="min-h-12 text-lg sm:min-h-14"
           onClick={submit}
         >
           OK

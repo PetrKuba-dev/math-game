@@ -2,23 +2,18 @@ import { motion } from 'framer-motion'
 import type { GameState, InventoryItemId } from '../../game/engine/gameTypes'
 import { canUseItem } from '../../game/engine/selectors'
 import { Button } from '../ui/Button'
+import { INVENTORY_ITEMS } from './inventoryItems'
 
 interface InventoryPanelProps {
   state: GameState
   onUse: (id: InventoryItemId) => void
 }
 
-const ITEMS: { id: InventoryItemId; name: string; icon: string }[] = [
-  { id: 'hint', name: 'Nápověda', icon: '💡' },
-  { id: 'skip', name: 'Přeskočení', icon: '⏭️' },
-  { id: 'potion', name: 'Lektvar', icon: '🧪' },
-]
-
 export function InventoryPanel({ state, onUse }: InventoryPanelProps) {
   return (
-    <aside className="flex w-full flex-col gap-3 rounded-3xl bg-black/25 p-4 glow-soft lg:w-56">
+    <aside className="hidden w-full flex-col gap-3 rounded-3xl bg-black/25 p-4 glow-soft lg:flex lg:w-56">
       <h2 className="text-center text-lg font-bold text-arcade-cyan">Inventář</h2>
-      {ITEMS.map((item) => {
+      {INVENTORY_ITEMS.map((item) => {
         const count = state.inventory[item.id]
         const usable = canUseItem(state, item.id)
         return (
