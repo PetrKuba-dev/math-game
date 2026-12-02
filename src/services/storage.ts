@@ -1,4 +1,9 @@
 import { gameConfig } from '../config/gameConfig'
+import type { CollectionState } from '../game/engine/gameTypes'
+import {
+  createEmptyCollection,
+  sanitizeCollection,
+} from '../game/stickers/collection'
 
 function getStorage(): Storage | null {
   try {
@@ -56,5 +61,51 @@ export function saveSoundEnabled(enabled: boolean): void {
     storage.setItem(gameConfig.storageKeys.soundEnabled, String(enabled))
   } catch {
     // Ignore
+  }
+}
+
+interface StoredCollection {
+  version: number
+  ownedStickerIds: string[]
+  pinnedStickerId: string | null
+  preferredEditionId: string | null
+  celebratedEditionIds: string[]
+}
+
+export function loadCollection(): CollectionState {
+  const storage = getStorage()
+  if (!storage) return createEmptyCollection()
+  try {
+    const raw = storage.getItem(gameConfig.storageKeys.collection)
+    if (raw === null) return createEmptyCollection()
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return createEmptyCollection()
+    const data = parsed as Record<string, unknown>
+    if (data.version !== gameConfig.stickers.collectionVersion) {
+      return createEmptyCollection()
+    }
+    return sanitizeCollection(data)
+  } catch {
+    return createEmptyCollection()
+  }
+}
+
+export function saveCollection(collection: CollectionState): void {
+  const storage = getStorage()
+  if (!storage) return
+  const payload: StoredCollection = {
+    version: gameConfig.stickers.collectionVersion,
+    ownedStickerIds: collection.ownedStickerIds,
+    pinnedStickerId: collection.pinnedStickerId,
+    preferredEditionId: collection.preferredEditionId,
+    celebratedEditionIds: collection.celebratedEditionIds,
+  }
+  try {
+    storage.setItem(
+      gameConfig.storageKeys.collection,
+      JSON.stringify(payload),
+    )
+  } catch {
+    // Ignore quota / access errors
   }
 }

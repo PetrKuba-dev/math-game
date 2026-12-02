@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyHintPenalty } from '../economy/rewards'
+import { createEmptyCollection } from '../stickers/collection'
+import { getStickersForEdition } from '../stickers/stickerCatalog'
 import { createInitialState, gameReducer } from './gameReducer'
 import type { GameState, MathTask } from './gameTypes'
 
@@ -164,5 +166,170 @@ describe('gameReducer', () => {
     const state = playing({ phase: 'feedback', feedback: { correct: true, givenAnswer: 2, earnedCoins: 2, gameOver: false } })
     const next = gameReducer(state, { type: 'ANSWER', value: 2 })
     expect(next).toEqual(state)
+  })
+
+  it('creates a sticker offer when entering the shop', () => {
+    const state = playing({ level: 10, task: task(), hearts: 5 })
+    const feedback = gameReducer(state, { type: 'ANSWER', value: 2 })
+    const shop = gameReducer(feedback, { type: 'ADVANCE', seed: 123 })
+    expect(shop.phase).toBe('shop')
+    expect(shop.shopOffer.length).toBeGreaterThan(0)
+    expect(shop.shopOffer.length).toBeLessThanOrEqual(3)
+  })
+
+  it('creates a sticker offer when skipping into the shop', () => {
+    const state = playing({
+      level: 10,
+      task: task(),
+      hearts: 5,
+      inventory: { hint: 0, skip: 1, potion: 0 },
+    })
+    const shop = gameReducer(state, { type: 'USE_SKIP', seed: 55 })
+    expect(shop.phase).toBe('shop')
+    expect(shop.shopOffer.length).toBeGreaterThan(0)
+  })
+
+  it('buys a sticker from the shop offer', () => {
+    const sticker = getStickersForEdition('dragon-realm')[0]!
+    const state: GameState = {
+      ...createInitialState(),
+      phase: 'shop',
+      level: 10,
+      coins: 100,
+      shopOffer: [sticker.id],
+    }
+    const next = gameReducer(state, { type: 'BUY_STICKER', stickerId: sticker.id })
+    expect(next.coins).toBe(100 - sticker.price)
+    expect(next.collection.ownedStickerIds).toContain(sticker.id)
+    expect(next.stickerReveal?.stickerId).toBe(sticker.id)
+  })
+
+  it('blocks sticker purchase without coins or when already owned', () => {
+    const sticker = getStickersForEdition('dragon-realm')[0]!
+    const poor: GameState = {
+      ...createInitialState(),
+      phase: 'shop',
+      level: 10,
+      coins: 1,
+      shopOffer: [sticker.id],
+    }
+    expect(gameReducer(poor, { type: 'BUY_STICKER', stickerId: sticker.id })).toEqual(poor)
+
+    const owned: GameState = {
+      ...createInitialState(),
+      phase: 'shop',
+      level: 10,
+      coins: 100,
+      shopOffer: [sticker.id],
+      collection: {
+        ...createEmptyCollection(),
+        ownedStickerIds: [sticker.id],
+      },
+    }
+    expect(gameReducer(owned, { type: 'BUY_STICKER', stickerId: sticker.id })).toEqual(owned)
+  })
+
+  it('blocks a second sticker purchase while reveal is active', () => {
+    const [first, second] = getStickersForEdition('dragon-realm')
+    const state: GameState = {
+      ...createInitialState(),
+      phase: 'shop',
+      level: 10,
+      coins: 100,
+      shopOffer: [first!.id, second!.id],
+    }
+    const afterFirst = gameReducer(state, {
+      type: 'BUY_STICKER',
+      stickerId: first!.id,
+    })
+    const afterSecond = gameReducer(afterFirst, {
+      type: 'BUY_STICKER',
+      stickerId: second!.id,
+    })
+    expect(afterSecond.collection.ownedStickerIds).toEqual([first!.id])
+    expect(afterSecond.coins).toBe(afterFirst.coins)
+  })
+
+  it('clears preferred edition and celebrates completion once', () => {
+    const stickers = getStickersForEdition('dragon-realm')
+    const owned = stickers.slice(0, 9).map((sticker) => sticker.id)
+    const last = stickers[9]!
+    const state: GameState = {
+      ...createInitialState(),
+      phase: 'shop',
+      level: 50,
+      coins: 100,
+      shopOffer: [last.id],
+      collection: {
+        ...createEmptyCollection(),
+        ownedStickerIds: owned,
+        preferredEditionId: 'dragon-realm',
+      },
+    }
+    const next = gameReducer(state, { type: 'BUY_STICKER', stickerId: last.id })
+    expect(next.stickerReveal?.completedEditionId).toBe('dragon-realm')
+    expect(next.collection.preferredEditionId).toBeNull()
+    expect(next.collection.celebratedEditionIds).toContain('dragon-realm')
+  })
+
+  it('preserves collection on start and restart', () => {
+    const sticker = getStickersForEdition('dragon-realm')[0]!
+    const collection = {
+      ...createEmptyCollection(),
+      ownedStickerIds: [sticker.id],
+      pinnedStickerId: sticker.id,
+      preferredEditionId: 'magic-forest',
+    }
+    const started = gameReducer(
+      { ...createInitialState(3, true, collection), phase: 'start' },
+      { type: 'START', seed: 1 },
+    )
+    expect(started.collection).toEqual(collection)
+
+    const restarted = gameReducer(
+      { ...started, phase: 'gameOver' },
+      { type: 'RESTART' },
+    )
+    expect(restarted.collection).toEqual(collection)
+    expect(restarted.phase).toBe('start')
+  })
+
+  it('clears shop offer on leave shop', () => {
+    const state: GameState = {
+      ...createInitialState(),
+      phase: 'shop',
+      level: 10,
+      shopOffer: ['dragon-realm-ember-drake'],
+    }
+    const next = gameReducer(state, { type: 'LEAVE_SHOP', seed: 9 })
+    expect(next.phase).toBe('playing')
+    expect(next.shopOffer).toEqual([])
+  })
+
+  it('pins only owned stickers and rejects completed preferred editions', () => {
+    const stickers = getStickersForEdition('dragon-realm')
+    const ownedAll = {
+      ...createEmptyCollection(),
+      ownedStickerIds: stickers.map((sticker) => sticker.id),
+      celebratedEditionIds: ['dragon-realm'],
+    }
+    const base = createInitialState(0, true, ownedAll)
+    const pinned = gameReducer(base, {
+      type: 'PIN_STICKER',
+      stickerId: stickers[0]!.id,
+    })
+    expect(pinned.collection.pinnedStickerId).toBe(stickers[0]!.id)
+
+    const rejected = gameReducer(base, {
+      type: 'SET_PREFERRED_EDITION',
+      editionId: 'dragon-realm',
+    })
+    expect(rejected.collection.preferredEditionId).toBeNull()
+
+    const unowned = gameReducer(createInitialState(), {
+      type: 'PIN_STICKER',
+      stickerId: stickers[0]!.id,
+    })
+    expect(unowned.collection.pinnedStickerId).toBeNull()
   })
 })

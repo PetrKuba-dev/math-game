@@ -102,3 +102,21 @@ export function getOperationWeights(
     '/': interpolate(OP_CURVES['/'], difficulty),
   }
 }
+
+/** Váha poolu preferované edice při výběru jedné samolepky do nabídky obchodu. */
+const PREFERRED_EDITION_OFFER_CURVE: WeightPoint[] = [
+  { at: 0, weight: 12 },
+  { at: 25, weight: 16 },
+  { at: 50, weight: 20 },
+  { at: 100, weight: 30 },
+]
+
+const OFFER_OTHER_EDITION_WEIGHT = 10
+
+export function getPreferredEditionOfferWeight(level: number): number {
+  return interpolate(PREFERRED_EDITION_OFFER_CURVE, level)
+}
+
+export function getOtherEditionOfferWeight(): number {
+  return OFFER_OTHER_EDITION_WEIGHT
+}

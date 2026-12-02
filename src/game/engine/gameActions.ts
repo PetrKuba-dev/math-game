@@ -10,5 +10,9 @@ export type GameAction =
   | { type: 'USE_SKIP'; seed: number }
   | { type: 'USE_POTION' }
   | { type: 'BUY'; itemId: InventoryItemId }
+  | { type: 'BUY_STICKER'; stickerId: string }
+  | { type: 'DISMISS_STICKER_REVEAL' }
+  | { type: 'PIN_STICKER'; stickerId: string | null }
+  | { type: 'SET_PREFERRED_EDITION'; editionId: string | null }
   | { type: 'LEAVE_SHOP'; seed: number }
   | { type: 'RESTART' }

@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion'
 import type { GameState } from '../../game/engine/gameTypes'
+import { getTotalProgress } from '../../game/stickers/collection'
+import { AlbumButton } from '../stickers/AlbumButton'
 import { Button } from '../ui/Button'
 import { SoundToggle } from '../ui/SoundToggle'
 
@@ -7,16 +9,25 @@ interface GameOverScreenProps {
   state: GameState
   onRestart: () => void
   onToggleSound: () => void
+  onOpenAlbum: () => void
 }
 
 export function GameOverScreen({
   state,
   onRestart,
   onToggleSound,
+  onOpenAlbum,
 }: GameOverScreenProps) {
+  const progress = getTotalProgress(state.collection)
+
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center sm:p-6">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <AlbumButton
+          owned={progress.owned}
+          total={progress.total}
+          onClick={onOpenAlbum}
+        />
         <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
       </div>
 

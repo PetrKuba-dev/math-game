@@ -1,9 +1,13 @@
 import { MotionConfig } from 'framer-motion'
+import { useCallback, useRef, useState } from 'react'
 import { GameLayout } from './components/game/GameLayout'
 import { GameOverScreen } from './components/game-over/GameOverScreen'
 import { ShopScreen } from './components/shop/ShopScreen'
 import { StartScreen } from './components/start/StartScreen'
+import { AlbumOverlay } from './components/stickers/AlbumOverlay'
+import { StickerRevealLayer } from './components/stickers/StickerRevealLayer'
 import type { InventoryItemId } from './game/engine/gameTypes'
+import { getSticker } from './game/stickers/stickerCatalog'
 import { useGame } from './hooks/useGame'
 
 export default function App() {
@@ -11,18 +15,76 @@ export default function App() {
     state,
     startGame,
     answer,
-    useHint,
-    useSkip,
-    usePotion,
+    useHint: applyHint,
+    useSkip: applySkip,
+    usePotion: applyPotion,
     buyItem,
+    buySticker,
+    dismissStickerReveal,
+    pinSticker,
+    setPreferredEdition,
     leaveShop,
     toggleSound,
   } = useGame()
 
+  const [albumOpen, setAlbumOpen] = useState(false)
+  const [albumEditionId, setAlbumEditionId] = useState<string | null>(null)
+  const [hiddenStickerId, setHiddenStickerId] = useState<string | null>(null)
+  const [celebratingEditionId, setCelebratingEditionId] = useState<
+    string | null
+  >(null)
+  const slotRefs = useRef(new Map<string, HTMLDivElement>())
+
+  const openAlbum = useCallback((editionId: string | null = null) => {
+    setAlbumEditionId(editionId)
+    setAlbumOpen(true)
+  }, [])
+
+  const closeAlbum = useCallback(() => {
+    setAlbumOpen(false)
+    setAlbumEditionId(null)
+  }, [])
+
+  const registerSlotRef = useCallback(
+    (stickerId: string, el: HTMLDivElement | null) => {
+      if (el) slotRefs.current.set(stickerId, el)
+      else slotRefs.current.delete(stickerId)
+    },
+    [],
+  )
+
+  const getSlotRect = useCallback((stickerId: string) => {
+    const el = slotRefs.current.get(stickerId)
+    return el ? el.getBoundingClientRect() : null
+  }, [])
+
+  const handleBuySticker = useCallback(
+    (stickerId: string) => {
+      const sticker = getSticker(stickerId)
+      if (!sticker) return
+      if (state.phase !== 'shop') return
+      if (state.stickerReveal !== null) return
+      if (!state.shopOffer.includes(stickerId)) return
+      if (state.collection.ownedStickerIds.includes(stickerId)) return
+      if (state.coins < sticker.price) return
+      buySticker(stickerId)
+      openAlbum(sticker.editionId)
+    },
+    [
+      buySticker,
+      openAlbum,
+      state.phase,
+      state.stickerReveal,
+      state.shopOffer,
+      state.collection.ownedStickerIds,
+      state.coins,
+    ],
+  )
+
   const onUseItem = (id: InventoryItemId) => {
-    if (id === 'hint') useHint()
-    else if (id === 'skip') useSkip()
-    else usePotion()
+    if (id === 'hint') applyHint()
+    else if (id === 'skip') applySkip()
+    else applyPotion()
   }
 
   return (
@@ -32,17 +94,21 @@ export default function App() {
           <StartScreen
             bestLevel={state.bestLevel}
             soundEnabled={state.soundEnabled}
+            collection={state.collection}
             onStart={startGame}
             onToggleSound={toggleSound}
+            onOpenAlbum={() => openAlbum()}
           />
         )}
 
         {(state.phase === 'playing' || state.phase === 'feedback') && (
           <GameLayout
             state={state}
+            albumOpen={albumOpen}
             onAnswer={answer}
             onUseItem={onUseItem}
             onToggleSound={toggleSound}
+            onOpenAlbum={() => openAlbum()}
           />
         )}
 
@@ -50,9 +116,10 @@ export default function App() {
           <ShopScreen
             state={state}
             onBuy={buyItem}
-            onUsePotion={usePotion}
+            onBuySticker={handleBuySticker}
             onContinue={leaveShop}
             onToggleSound={toggleSound}
+            onOpenAlbum={() => openAlbum()}
           />
         )}
 
@@ -61,8 +128,30 @@ export default function App() {
             state={state}
             onRestart={startGame}
             onToggleSound={toggleSound}
+            onOpenAlbum={() => openAlbum()}
           />
         )}
+
+        <AlbumOverlay
+          open={albumOpen}
+          editionId={albumEditionId}
+          collection={state.collection}
+          hiddenStickerId={hiddenStickerId}
+          celebratingEditionId={celebratingEditionId}
+          onClose={closeAlbum}
+          onOpenEdition={setAlbumEditionId}
+          onSetPreferred={setPreferredEdition}
+          onPin={pinSticker}
+          registerSlotRef={registerSlotRef}
+        />
+
+        <StickerRevealLayer
+          reveal={state.stickerReveal}
+          getSlotRect={getSlotRect}
+          onHiddenChange={setHiddenStickerId}
+          onCelebratingChange={setCelebratingEditionId}
+          onComplete={dismissStickerReveal}
+        />
       </div>
     </MotionConfig>
   )

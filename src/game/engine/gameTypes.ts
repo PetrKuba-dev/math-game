@@ -74,6 +74,9 @@ export interface GameState {
   recentTypes: TaskType[]
   recentAnswerModes: AnswerMode[]
   soundEnabled: boolean
+  collection: CollectionState
+  shopOffer: string[]
+  stickerReveal: StickerReveal | null
 }
 
 export interface ShopItem {
@@ -82,4 +85,34 @@ export interface ShopItem {
   description: string
   price: number
   icon: string
+}
+
+export interface Sticker {
+  id: string
+  editionId: string
+  name: string
+  image: string
+  price: number
+  unlockAtLevel: number
+}
+
+export interface StickerEdition {
+  id: string
+  name: string
+  description: string
+  image?: string
+  stickerIds: string[]
+}
+
+export interface CollectionState {
+  ownedStickerIds: string[]
+  pinnedStickerId: string | null
+  preferredEditionId: string | null
+  celebratedEditionIds: string[]
+}
+
+export interface StickerReveal {
+  stickerId: string
+  editionId: string
+  completedEditionId: string | null
 }

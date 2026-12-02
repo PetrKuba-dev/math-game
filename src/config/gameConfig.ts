@@ -56,9 +56,14 @@ export const gameConfig = {
     feedbackCorrectMs: 1100,
     feedbackWrongMs: 2000,
   },
+  stickers: {
+    offerSize: 3,
+    collectionVersion: 1,
+  },
   storageKeys: {
     bestLevel: 'math-survival-best-level',
     soundEnabled: 'math-survival-sound',
+    collection: 'math-survival-collection',
   },
 } as const
 

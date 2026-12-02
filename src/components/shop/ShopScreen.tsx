@@ -1,29 +1,35 @@
 import { motion } from 'framer-motion'
-// import { gameConfig } from '../../config/gameConfig'
 import type { GameState, InventoryItemId } from '../../game/engine/gameTypes'
 import { canBuyItem } from '../../game/engine/selectors'
 import { SHOP_ITEMS } from '../../game/economy/shopConfig'
+import { getTotalProgress } from '../../game/stickers/collection'
 import { Button } from '../ui/Button'
 import { CoinsDisplay } from '../game/CoinsDisplay'
 import { HeartsDisplay } from '../game/HeartsDisplay'
+import { AlbumButton } from '../stickers/AlbumButton'
 import { SoundToggle } from '../ui/SoundToggle'
 import { ShopItemCard } from './ShopItem'
+import { StickerShopOffer } from './StickerShopOffer'
 
 interface ShopScreenProps {
   state: GameState
   onBuy: (id: InventoryItemId) => void
-  onUsePotion: () => void
+  onBuySticker: (stickerId: string) => void
   onContinue: () => void
   onToggleSound: () => void
+  onOpenAlbum: () => void
 }
 
 export function ShopScreen({
   state,
   onBuy,
-  // onUsePotion,
+  onBuySticker,
   onContinue,
   onToggleSound,
+  onOpenAlbum,
 }: ShopScreenProps) {
+  const progress = getTotalProgress(state.collection)
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
@@ -39,7 +45,14 @@ export function ShopScreen({
             Level {state.level} dokončen — vyber odměny!
           </p>
         </div>
-        <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
+        <div className="flex items-center gap-2">
+          <AlbumButton
+            owned={progress.owned}
+            total={progress.total}
+            onClick={onOpenAlbum}
+          />
+          <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-4 rounded-3xl bg-black/25 px-4 py-3 sm:px-5 sm:py-4">
@@ -49,11 +62,7 @@ export function ShopScreen({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {SHOP_ITEMS.map((item) => {
-          // const warning =
-          //   item.id === 'potion' && state.hearts >= gameConfig.hearts.max
-          //     ? 'Teď ho nepotřebuješ — můžeš ho koupit do zásoby.'
-          //     : null
-          const warning = null;
+          const warning = null
           return (
             <ShopItemCard
               key={item.id}
@@ -67,16 +76,22 @@ export function ShopScreen({
         })}
       </div>
 
+      <StickerShopOffer
+        offer={state.shopOffer}
+        coins={state.coins}
+        collection={state.collection}
+        buyingDisabled={state.stickerReveal !== null}
+        onBuy={onBuySticker}
+        onOpenAlbum={onOpenAlbum}
+      />
+
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t border-white/10 bg-[#1a0b3c]/95 py-3 backdrop-blur-sm sm:static sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:py-0 sm:backdrop-blur-none pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0">
-        {/* <Button
-          variant="ghost"
+        <Button
+          size="lg"
           className="w-full sm:w-auto"
-          disabled={!canUsePotion(state)}
-          onClick={onUsePotion}
+          disabled={state.stickerReveal !== null}
+          onClick={onContinue}
         >
-          Použít lektvar
-        </Button> */}
-        <Button size="lg" className="w-full sm:w-auto" onClick={onContinue}>
           Pokračovat
         </Button>
       </div>

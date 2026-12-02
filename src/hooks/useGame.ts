@@ -3,10 +3,13 @@ import { gameConfig } from '../config/gameConfig'
 import type { GameAction } from '../game/engine/gameActions'
 import { createInitialState, gameReducer } from '../game/engine/gameReducer'
 import type { ComparisonSign, InventoryItemId } from '../game/engine/gameTypes'
+import { getSticker } from '../game/stickers/stickerCatalog'
 import {
   loadBestLevel,
+  loadCollection,
   loadSoundEnabled,
   saveBestLevel,
+  saveCollection,
   saveSoundEnabled,
 } from '../services/storage'
 import {
@@ -23,7 +26,12 @@ export function useGame() {
   const [state, dispatch] = useReducer(
     gameReducer,
     undefined,
-    () => createInitialState(loadBestLevel(), loadSoundEnabled()),
+    () =>
+      createInitialState(
+        loadBestLevel(),
+        loadSoundEnabled(),
+        loadCollection(),
+      ),
   )
   const advanceTimer = useRef<number | null>(null)
   const prevPhase = useRef(state.phase)
@@ -31,6 +39,10 @@ export function useGame() {
   useEffect(() => {
     setSoundEnabled(state.soundEnabled)
   }, [state.soundEnabled])
+
+  useEffect(() => {
+    saveCollection(state.collection)
+  }, [state.collection])
 
   useEffect(() => {
     if (state.phase === 'gameOver') {
@@ -115,6 +127,47 @@ export function useGame() {
     [safeDispatch],
   )
 
+  const buySticker = useCallback(
+    (stickerId: string) => {
+      const sticker = getSticker(stickerId)
+      if (!sticker) return
+      if (state.phase !== 'shop') return
+      if (state.stickerReveal !== null) return
+      if (!state.shopOffer.includes(stickerId)) return
+      if (state.collection.ownedStickerIds.includes(stickerId)) return
+      if (state.coins < sticker.price) return
+      safeDispatch({ type: 'BUY_STICKER', stickerId })
+      playSound('buy')
+      playSound('sticker')
+    },
+    [
+      safeDispatch,
+      state.phase,
+      state.stickerReveal,
+      state.shopOffer,
+      state.collection.ownedStickerIds,
+      state.coins,
+    ],
+  )
+
+  const dismissStickerReveal = useCallback(() => {
+    safeDispatch({ type: 'DISMISS_STICKER_REVEAL' })
+  }, [safeDispatch])
+
+  const pinSticker = useCallback(
+    (stickerId: string | null) => {
+      safeDispatch({ type: 'PIN_STICKER', stickerId })
+    },
+    [safeDispatch],
+  )
+
+  const setPreferredEdition = useCallback(
+    (editionId: string | null) => {
+      safeDispatch({ type: 'SET_PREFERRED_EDITION', editionId })
+    },
+    [safeDispatch],
+  )
+
   const leaveShop = useCallback(() => {
     safeDispatch({ type: 'LEAVE_SHOP', seed: nextSeed() })
   }, [safeDispatch])
@@ -142,6 +195,10 @@ export function useGame() {
     useSkip,
     usePotion,
     buyItem,
+    buySticker,
+    dismissStickerReveal,
+    pinSticker,
+    setPreferredEdition,
     leaveShop,
     restart,
     toggleSound,

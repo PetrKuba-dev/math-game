@@ -6,6 +6,8 @@ type SoundName =
   | 'buy'
   | 'item'
   | 'gameOver'
+  | 'sticker'
+  | 'edition'
 
 let audioContext: AudioContext | null = null
 let enabled = true
@@ -96,6 +98,17 @@ export function playSound(name: SoundName): void {
       tone(392, 0.2, 'triangle', 0.07)
       tone(349, 0.22, 'triangle', 0.06, 0.15)
       tone(294, 0.35, 'triangle', 0.05, 0.3)
+      break
+    case 'sticker':
+      tone(660, 0.08, 'sine', 0.07)
+      tone(880, 0.1, 'triangle', 0.06, 0.07)
+      tone(1175, 0.14, 'triangle', 0.05, 0.14)
+      break
+    case 'edition':
+      tone(523.25, 0.12, 'triangle', 0.08)
+      tone(659.25, 0.14, 'triangle', 0.07, 0.1)
+      tone(783.99, 0.16, 'triangle', 0.07, 0.2)
+      tone(1046.5, 0.28, 'triangle', 0.06, 0.32)
       break
   }
 }

@@ -1,23 +1,38 @@
 import { motion } from 'framer-motion'
+import type { CollectionState } from '../../game/engine/gameTypes'
+import { getTotalProgress } from '../../game/stickers/collection'
 import { Button } from '../ui/Button'
 import { SoundToggle } from '../ui/SoundToggle'
+import { AlbumButton } from '../stickers/AlbumButton'
+import { PinnedSticker } from '../stickers/PinnedSticker'
 
 interface StartScreenProps {
   bestLevel: number
   soundEnabled: boolean
+  collection: CollectionState
   onStart: () => void
   onToggleSound: () => void
+  onOpenAlbum: () => void
 }
 
 export function StartScreen({
   bestLevel,
   soundEnabled,
+  collection,
   onStart,
   onToggleSound,
+  onOpenAlbum,
 }: StartScreenProps) {
+  const progress = getTotalProgress(collection)
+
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center sm:gap-8 sm:p-6">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <AlbumButton
+          owned={progress.owned}
+          total={progress.total}
+          onClick={onOpenAlbum}
+        />
         <SoundToggle enabled={soundEnabled} onToggle={onToggleSound} />
       </div>
 
@@ -26,6 +41,9 @@ export function StartScreen({
         animate={{ y: 0, opacity: 1 }}
         className="float-soft"
       >
+        <div className="absolute -right-20 -top-12">
+          <PinnedSticker stickerId={collection.pinnedStickerId} />
+        </div>
         <div className="mb-4 text-6xl sm:text-7xl">🧮</div>
         <h1 className="text-4xl font-bold text-arcade-yellow drop-shadow-lg sm:text-5xl md:text-6xl">
           Math Survival

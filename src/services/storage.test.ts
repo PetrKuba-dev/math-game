@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { gameConfig } from '../config/gameConfig'
+import { createEmptyCollection } from '../game/stickers/collection'
+import { getStickersForEdition } from '../game/stickers/stickerCatalog'
 import {
   loadBestLevel,
+  loadCollection,
   loadSoundEnabled,
   saveBestLevel,
+  saveCollection,
   saveSoundEnabled,
 } from './storage'
 
@@ -60,5 +64,47 @@ describe('storage', () => {
     expect(loadSoundEnabled()).toBe(true)
     saveSoundEnabled(false)
     expect(loadSoundEnabled()).toBe(false)
+  })
+
+  it('stores and loads sticker collection', () => {
+    const sticker = getStickersForEdition('dragon-realm')[0]!
+    const collection = {
+      ...createEmptyCollection(),
+      ownedStickerIds: [sticker.id],
+      pinnedStickerId: sticker.id,
+      preferredEditionId: 'magic-forest',
+      celebratedEditionIds: [],
+    }
+    saveCollection(collection)
+    expect(loadCollection()).toEqual(collection)
+  })
+
+  it('ignores broken collection payloads', () => {
+    localStorage.setItem(gameConfig.storageKeys.collection, '{nope')
+    expect(loadCollection()).toEqual(createEmptyCollection())
+
+    localStorage.setItem(
+      gameConfig.storageKeys.collection,
+      JSON.stringify({ version: 999, ownedStickerIds: ['x'] }),
+    )
+    expect(loadCollection()).toEqual(createEmptyCollection())
+  })
+
+  it('sanitizes unknown ids and unowned pinned stickers', () => {
+    const sticker = getStickersForEdition('dragon-realm')[0]!
+    localStorage.setItem(
+      gameConfig.storageKeys.collection,
+      JSON.stringify({
+        version: gameConfig.stickers.collectionVersion,
+        ownedStickerIds: [sticker.id, 'ghost', sticker.id],
+        pinnedStickerId: 'ghost',
+        preferredEditionId: 'not-real',
+        celebratedEditionIds: ['ghost'],
+      }),
+    )
+    const loaded = loadCollection()
+    expect(loaded.ownedStickerIds).toEqual([sticker.id])
+    expect(loaded.pinnedStickerId).toBeNull()
+    expect(loaded.preferredEditionId).toBeNull()
   })
 })

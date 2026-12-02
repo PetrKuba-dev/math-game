@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { ComparisonSign, GameState, InventoryItemId } from '../../game/engine/gameTypes'
+import { getTotalProgress } from '../../game/stickers/collection'
+import { AlbumButton } from '../stickers/AlbumButton'
+import { PinnedSticker } from '../stickers/PinnedSticker'
 import { SoundToggle } from '../ui/SoundToggle'
 import { CoinsDisplay } from './CoinsDisplay'
 import { FeedbackOverlay } from './FeedbackOverlay'
@@ -11,18 +14,23 @@ import { MathTask } from './MathTask'
 
 interface GameLayoutProps {
   state: GameState
+  albumOpen: boolean
   onAnswer: (value: number | ComparisonSign | string) => void
   onUseItem: (id: InventoryItemId) => void
   onToggleSound: () => void
+  onOpenAlbum: () => void
 }
 
 export function GameLayout({
   state,
+  albumOpen,
   onAnswer,
   onUseItem,
   onToggleSound,
+  onOpenAlbum,
 }: GameLayoutProps) {
   const [inventoryOpen, setInventoryOpen] = useState(false)
+  const progress = getTotalProgress(state.collection)
 
   useEffect(() => {
     if (state.phase === 'feedback') setInventoryOpen(false)
@@ -36,7 +44,14 @@ export function GameLayout({
         <h1 className="text-xl font-bold text-arcade-yellow sm:text-2xl">
           Math Survival
         </h1>
-        <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
+        <div className="flex items-center gap-2">
+          <AlbumButton
+            owned={progress.owned}
+            total={progress.total}
+            onClick={onOpenAlbum}
+          />
+          <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
+        </div>
       </div>
 
       <div className="items-center justify-center lg:justify-between gap-3 flex flex-row ">
@@ -47,12 +62,13 @@ export function GameLayout({
 
       <div className="grid min-h-0 flex-1   grid-cols-1 gap-4 lg:grid-cols-[1fr_14rem]">
         <section className="relative flex min-h-0 flex-col justify-between rounded-3xl bg-white/10 p-4 glow-soft sm:min-h-[28rem] sm:p-5">
+          <PinnedSticker stickerId={state.collection.pinnedStickerId} />
           {state.task && (
             <MathTask
               task={state.task}
               level={state.level}
               hint={state.shownHint}
-              disabled={state.phase !== 'playing'}
+              disabled={state.phase !== 'playing' || albumOpen}
               onAnswer={onAnswer}
             />
           )}

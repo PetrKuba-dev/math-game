@@ -7,8 +7,23 @@ import {
   consumeItem,
   createEmptyInventory,
 } from '../inventory/inventoryActions'
+import { mulberry32 } from '../random'
+import {
+  createEmptyCollection,
+  pinSticker,
+  purchaseSticker,
+  setPreferredEdition,
+} from '../stickers/collection'
+import { getSticker } from '../stickers/stickerCatalog'
+import { createStickerOffer } from '../stickers/stickerOffer'
 import type { GameAction } from './gameActions'
-import type { AnswerMode, GameState, MathTask, TaskType } from './gameTypes'
+import type {
+  AnswerMode,
+  CollectionState,
+  GameState,
+  MathTask,
+  TaskType,
+} from './gameTypes'
 
 function pushLimited<T>(list: T[], item: T, size: number): T[] {
   return [...list, item].slice(-size)
@@ -54,7 +69,11 @@ function answersMatch(
   return String(given) === expected
 }
 
-export function createInitialState(bestLevel = 0, soundEnabled = true): GameState {
+export function createInitialState(
+  bestLevel = 0,
+  soundEnabled = true,
+  collection: CollectionState = createEmptyCollection(),
+): GameState {
   return {
     phase: 'start',
     level: 1,
@@ -71,6 +90,9 @@ export function createInitialState(bestLevel = 0, soundEnabled = true): GameStat
     recentTypes: [] as TaskType[],
     recentAnswerModes: [] as AnswerMode[],
     soundEnabled,
+    collection,
+    shopOffer: [],
+    stickerReveal: null,
   }
 }
 
@@ -93,6 +115,12 @@ function goToNextAfterLevel(
   }
 
   if (isShopLevel(completedLevel)) {
+    const shopOffer = createStickerOffer({
+      owned: state.collection.ownedStickerIds,
+      level: completedLevel,
+      preferredEditionId: state.collection.preferredEditionId,
+      rng: mulberry32(seed),
+    })
     return {
       ...state,
       phase: 'shop',
@@ -101,6 +129,8 @@ function goToNextAfterLevel(
       feedback: null,
       shownHint: null,
       hintUsedOnTask: false,
+      shopOffer,
+      stickerReveal: null,
     }
   }
 
@@ -128,13 +158,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'START': {
       if (state.phase !== 'start' && state.phase !== 'gameOver') return state
-      const task = createTaskForLevel(state, 1, action.seed)
+      const fresh = createInitialState(
+        state.bestLevel,
+        state.soundEnabled,
+        state.collection,
+      )
+      const task = createTaskForLevel(fresh, 1, action.seed)
       return {
-        ...createInitialState(state.bestLevel, state.soundEnabled),
+        ...fresh,
         phase: 'playing',
         level: 1,
         task,
-        ...rememberTask(createInitialState(state.bestLevel, state.soundEnabled), task),
+        ...rememberTask(fresh, task),
       }
     }
 
@@ -248,6 +283,45 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
     }
 
+    case 'BUY_STICKER': {
+      if (state.phase !== 'shop') return state
+      if (state.stickerReveal !== null) return state
+      if (!state.shopOffer.includes(action.stickerId)) return state
+
+      const sticker = getSticker(action.stickerId)
+      if (!sticker) return state
+      if (state.coins < sticker.price) return state
+
+      const purchased = purchaseSticker(state.collection, action.stickerId)
+      if (!purchased) return state
+
+      return {
+        ...state,
+        coins: state.coins - sticker.price,
+        collection: purchased.collection,
+        stickerReveal: {
+          stickerId: sticker.id,
+          editionId: sticker.editionId,
+          completedEditionId: purchased.completedEditionId,
+        },
+      }
+    }
+
+    case 'DISMISS_STICKER_REVEAL':
+      return { ...state, stickerReveal: null }
+
+    case 'PIN_STICKER':
+      return {
+        ...state,
+        collection: pinSticker(state.collection, action.stickerId),
+      }
+
+    case 'SET_PREFERRED_EDITION':
+      return {
+        ...state,
+        collection: setPreferredEdition(state.collection, action.editionId),
+      }
+
     case 'LEAVE_SHOP': {
       if (state.phase !== 'shop') return state
       const nextLevel = state.level + 1
@@ -260,12 +334,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         feedback: null,
         shownHint: null,
         hintUsedOnTask: false,
+        shopOffer: [],
+        stickerReveal: null,
         ...rememberTask(state, task),
       }
     }
 
     case 'RESTART':
-      return createInitialState(state.bestLevel, state.soundEnabled)
+      return createInitialState(
+        state.bestLevel,
+        state.soundEnabled,
+        state.collection,
+      )
 
     default:
       return state
