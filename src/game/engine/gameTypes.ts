@@ -79,6 +79,23 @@ export interface GameState {
   stickerReveal: StickerReveal | null
 }
 
+export interface RunCheckpoint {
+  phase: 'playing' | 'shop'
+  level: number
+  hearts: number
+  coins: number
+  inventory: Inventory
+  task: MathTask | null
+  hintUsedOnTask: boolean
+  shownHint: string | null
+  shopOffer: string[]
+  stickerReveal: StickerReveal | null
+  stats: PlayerStats
+  recentFingerprints: string[]
+  recentTypes: TaskType[]
+  recentAnswerModes: AnswerMode[]
+}
+
 export interface ShopItem {
   id: InventoryItemId
   name: string

@@ -1,4 +1,8 @@
-import type { ComparisonSign, InventoryItemId } from './gameTypes'
+import type {
+  ComparisonSign,
+  InventoryItemId,
+  RunCheckpoint,
+} from './gameTypes'
 
 export type GameAction =
   | { type: 'HYDRATE_BEST_LEVEL'; bestLevel: number }
@@ -16,3 +20,5 @@ export type GameAction =
   | { type: 'SET_PREFERRED_EDITION'; editionId: string | null }
   | { type: 'LEAVE_SHOP'; seed: number }
   | { type: 'RESTART' }
+  | { type: 'CONTINUE'; checkpoint: RunCheckpoint }
+  | { type: 'EXIT_TO_START' }

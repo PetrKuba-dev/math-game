@@ -7,6 +7,7 @@ import { Button } from '../ui/Button'
 import { CoinsDisplay } from '../game/CoinsDisplay'
 import { HeartsDisplay } from '../game/HeartsDisplay'
 import { AlbumButton } from '../stickers/AlbumButton'
+import { ExitGameButton } from '../ui/ExitGameButton'
 import { SoundToggle } from '../ui/SoundToggle'
 import { ShopItemCard } from './ShopItem'
 import { StickerShopOffer } from './StickerShopOffer'
@@ -17,6 +18,7 @@ interface ShopScreenProps {
   onBuySticker: (stickerId: string) => void
   onContinue: () => void
   onToggleSound: () => void
+  onExitGame: () => void
   onOpenAlbum: () => void
 }
 
@@ -26,6 +28,7 @@ export function ShopScreen({
   onBuySticker,
   onContinue,
   onToggleSound,
+  onExitGame,
   onOpenAlbum,
 }: ShopScreenProps) {
   const progress = getTotalProgress(state.collection)
@@ -52,6 +55,10 @@ export function ShopScreen({
             onClick={onOpenAlbum}
           />
           <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
+          <ExitGameButton
+            onExit={onExitGame}
+            disabled={state.stickerReveal !== null}
+          />
         </div>
       </div>
 

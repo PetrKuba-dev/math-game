@@ -14,6 +14,9 @@ export default function App() {
   const {
     state,
     startGame,
+    continueGame,
+    exitGame,
+    savedLevel,
     answer,
     useHint: applyHint,
     useSkip: applySkip,
@@ -95,7 +98,9 @@ export default function App() {
             bestLevel={state.bestLevel}
             soundEnabled={state.soundEnabled}
             collection={state.collection}
+            savedLevel={savedLevel}
             onStart={startGame}
+            onContinue={continueGame}
             onToggleSound={toggleSound}
             onOpenAlbum={() => openAlbum()}
           />
@@ -108,6 +113,7 @@ export default function App() {
             onAnswer={answer}
             onUseItem={onUseItem}
             onToggleSound={toggleSound}
+            onExitGame={exitGame}
             onOpenAlbum={() => openAlbum()}
           />
         )}
@@ -119,6 +125,7 @@ export default function App() {
             onBuySticker={handleBuySticker}
             onContinue={leaveShop}
             onToggleSound={toggleSound}
+            onExitGame={exitGame}
             onOpenAlbum={() => openAlbum()}
           />
         )}

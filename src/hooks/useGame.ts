@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { gameConfig } from '../config/gameConfig'
 import type { GameAction } from '../game/engine/gameActions'
 import { createInitialState, gameReducer } from '../game/engine/gameReducer'
 import type { ComparisonSign, InventoryItemId } from '../game/engine/gameTypes'
 import { getSticker } from '../game/stickers/stickerCatalog'
 import {
+  clearRunCheckpoint,
   loadBestLevel,
   loadCollection,
+  loadRunCheckpoint,
   loadSoundEnabled,
   saveBestLevel,
   saveCollection,
+  saveRunCheckpoint,
   saveSoundEnabled,
+  serializeRunFromState,
 } from '../services/storage'
 import {
   playSound,
@@ -35,6 +39,28 @@ export function useGame() {
   )
   const advanceTimer = useRef<number | null>(null)
   const prevPhase = useRef(state.phase)
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const lastSavedKey = useRef('')
+  const [savedLevel, setSavedLevel] = useState<number | null>(
+    () => loadRunCheckpoint()?.level ?? null,
+  )
+
+  // Autosave on entering a new level or the shop.
+  useEffect(() => {
+    if (state.phase !== 'playing' && state.phase !== 'shop') {
+      if (state.phase === 'start') lastSavedKey.current = ''
+      return
+    }
+    const key = `${state.phase}-${state.level}`
+    if (lastSavedKey.current === key) return
+    lastSavedKey.current = key
+    const checkpoint = serializeRunFromState(stateRef.current)
+    if (checkpoint) {
+      saveRunCheckpoint(checkpoint)
+      setSavedLevel(checkpoint.level)
+    }
+  }, [state.phase, state.level])
 
   useEffect(() => {
     setSoundEnabled(state.soundEnabled)
@@ -46,6 +72,8 @@ export function useGame() {
 
   useEffect(() => {
     if (state.phase === 'gameOver') {
+      clearRunCheckpoint()
+      setSavedLevel(null)
       saveBestLevel(state.bestLevel)
       if (prevPhase.current !== 'gameOver') {
         playSound('gameOver')
@@ -68,7 +96,46 @@ export function useGame() {
   }, [])
 
   const startGame = useCallback(() => {
+    if (
+      savedLevel !== null &&
+      stateRef.current.phase === 'start' &&
+      !window.confirm(
+        'Uložená hra bude smazána. Opravdu chceš začít novou hru?',
+      )
+    ) {
+      return
+    }
+    clearRunCheckpoint()
+    setSavedLevel(null)
+    lastSavedKey.current = ''
     safeDispatch({ type: 'START', seed: nextSeed() })
+  }, [safeDispatch, savedLevel])
+
+  const continueGame = useCallback(() => {
+    const checkpoint = loadRunCheckpoint()
+    if (!checkpoint) {
+      setSavedLevel(null)
+      return
+    }
+    lastSavedKey.current = `${checkpoint.phase}-${checkpoint.level}`
+    safeDispatch({ type: 'CONTINUE', checkpoint })
+  }, [safeDispatch])
+
+  const exitGame = useCallback(() => {
+    if (advanceTimer.current !== null) {
+      window.clearTimeout(advanceTimer.current)
+      advanceTimer.current = null
+    }
+    const checkpoint = serializeRunFromState(stateRef.current)
+    if (checkpoint) {
+      saveRunCheckpoint(checkpoint)
+      setSavedLevel(checkpoint.level)
+    } else {
+      clearRunCheckpoint()
+      setSavedLevel(null)
+    }
+    lastSavedKey.current = ''
+    safeDispatch({ type: 'EXIT_TO_START' })
   }, [safeDispatch])
 
   const answer = useCallback(
@@ -190,6 +257,9 @@ export function useGame() {
   return {
     state,
     startGame,
+    continueGame,
+    exitGame,
+    savedLevel,
     answer,
     useHint,
     useSkip,

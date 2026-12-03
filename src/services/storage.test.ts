@@ -3,6 +3,9 @@ import { gameConfig } from '../config/gameConfig'
 import { createEmptyCollection } from '../game/stickers/collection'
 import { getStickersForEdition } from '../game/stickers/stickerCatalog'
 import {
+  clearRunCheckpoint,
+  loadRunCheckpoint,
+  saveRunCheckpoint,
   loadBestLevel,
   loadCollection,
   loadSoundEnabled,
@@ -106,5 +109,56 @@ describe('storage', () => {
     expect(loaded.ownedStickerIds).toEqual([sticker.id])
     expect(loaded.pinnedStickerId).toBeNull()
     expect(loaded.preferredEditionId).toBeNull()
+  })
+})
+
+describe('run checkpoint', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+      removeItem: (key: string) => {
+        store.delete(key)
+      },
+    })
+  })
+
+  const shopCheckpoint = {
+    phase: 'shop' as const,
+    level: 10,
+    hearts: 3,
+    coins: 20,
+    inventory: { hint: 1, skip: 0, potion: 2 },
+    task: null,
+    hintUsedOnTask: false,
+    shownHint: null,
+    shopOffer: [],
+    stickerReveal: null,
+    stats: { correct: 9, wrong: 2, coinsEarned: 30 },
+    recentFingerprints: [],
+    recentTypes: [],
+    recentAnswerModes: [],
+  }
+
+  it('round-trips a shop checkpoint', () => {
+    saveRunCheckpoint(shopCheckpoint)
+    expect(loadRunCheckpoint()).toEqual(shopCheckpoint)
+    clearRunCheckpoint()
+    expect(loadRunCheckpoint()).toBeNull()
+  })
+
+  it('rejects wrong version, corrupt data and playing without task', () => {
+    localStorage.setItem(gameConfig.storageKeys.runCheckpoint, '{nope')
+    expect(loadRunCheckpoint()).toBeNull()
+    localStorage.setItem(
+      gameConfig.storageKeys.runCheckpoint,
+      JSON.stringify({ ...shopCheckpoint, version: 999 }),
+    )
+    expect(loadRunCheckpoint()).toBeNull()
+    saveRunCheckpoint({ ...shopCheckpoint, phase: 'playing' })
+    expect(loadRunCheckpoint()).toBeNull()
   })
 })

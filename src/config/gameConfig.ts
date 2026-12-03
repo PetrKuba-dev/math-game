@@ -29,8 +29,8 @@ export const gameConfig = {
   thresholds: {
     carryOver: 5,
     missingNumber: 7,
-    comparison: 13,
-    multiplyDivide: 28,
+    multiplyDivide: 15,
+    comparison: 20,
     multiStep: 36,
   },
   numberRange: {
@@ -64,7 +64,9 @@ export const gameConfig = {
     bestLevel: 'math-survival-best-level',
     soundEnabled: 'math-survival-sound',
     collection: 'math-survival-collection',
+    runCheckpoint: 'math-survival-run',
   },
+  runCheckpointVersion: 1,
 } as const
 
 export type ShopItemId = keyof typeof gameConfig.shop.prices

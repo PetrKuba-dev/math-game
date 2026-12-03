@@ -340,6 +340,47 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
     }
 
+    case 'CONTINUE': {
+      if (state.phase !== 'start') return state
+      const cp = action.checkpoint
+      return {
+        ...createInitialState(
+          state.bestLevel,
+          state.soundEnabled,
+          state.collection,
+        ),
+        phase: cp.phase,
+        level: cp.level,
+        hearts: cp.hearts,
+        coins: cp.coins,
+        inventory: cp.inventory,
+        task: cp.task,
+        hintUsedOnTask: cp.hintUsedOnTask,
+        shownHint: cp.shownHint,
+        shopOffer: cp.shopOffer,
+        stickerReveal: cp.stickerReveal,
+        stats: cp.stats,
+        recentFingerprints: cp.recentFingerprints,
+        recentTypes: cp.recentTypes,
+        recentAnswerModes: cp.recentAnswerModes,
+      }
+    }
+
+    case 'EXIT_TO_START': {
+      if (
+        state.phase !== 'playing' &&
+        state.phase !== 'feedback' &&
+        state.phase !== 'shop'
+      ) {
+        return state
+      }
+      return createInitialState(
+        state.bestLevel,
+        state.soundEnabled,
+        state.collection,
+      )
+    }
+
     case 'RESTART':
       return createInitialState(
         state.bestLevel,

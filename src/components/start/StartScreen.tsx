@@ -10,7 +10,9 @@ interface StartScreenProps {
   bestLevel: number
   soundEnabled: boolean
   collection: CollectionState
+  savedLevel: number | null
   onStart: () => void
+  onContinue: () => void
   onToggleSound: () => void
   onOpenAlbum: () => void
 }
@@ -19,7 +21,9 @@ export function StartScreen({
   bestLevel,
   soundEnabled,
   collection,
+  savedLevel,
   onStart,
+  onContinue,
   onToggleSound,
   onOpenAlbum,
 }: StartScreenProps) {
@@ -58,9 +62,21 @@ export function StartScreen({
         <span className="font-bold text-white">{bestLevel || '—'}</span>
       </div>
 
-      <Button size="lg" onClick={onStart} className="min-w-56">
-        Hrát
-      </Button>
+      <div className="flex flex-col items-center gap-3">
+        {savedLevel !== null && (
+          <Button size="lg" onClick={onContinue} className="min-w-56">
+            Pokračovat (level {savedLevel})
+          </Button>
+        )}
+        <Button
+          size="lg"
+          variant={savedLevel !== null ? 'secondary' : 'primary'}
+          onClick={onStart}
+          className="min-w-56"
+        >
+          {savedLevel !== null ? 'Nová hra' : 'Hrát'}
+        </Button>
+      </div>
     </div>
   )
 }

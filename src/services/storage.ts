@@ -1,5 +1,14 @@
 import { gameConfig } from '../config/gameConfig'
-import type { CollectionState } from '../game/engine/gameTypes'
+import type {
+  AnswerMode,
+  CollectionState,
+  GameState,
+  MathTask,
+  RunCheckpoint,
+  StickerReveal,
+  TaskType,
+} from '../game/engine/gameTypes'
+import { getSticker } from '../game/stickers/stickerCatalog'
 import {
   createEmptyCollection,
   sanitizeCollection,
@@ -107,5 +116,177 @@ export function saveCollection(collection: CollectionState): void {
     )
   } catch {
     // Ignore quota / access errors
+  }
+}
+
+// ---- Run checkpoint (save & continue) ----
+
+const TASK_TYPES = ['calculation', 'missing-number', 'comparison', 'multi-step']
+const ANSWER_MODES = ['choice', 'numpad', 'comparison']
+
+function isNonNegInt(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0
+}
+
+function isStringArray(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === 'string')
+}
+
+function isValidTask(v: unknown): v is MathTask {
+  if (!v || typeof v !== 'object') return false
+  const t = v as Record<string, unknown>
+  return (
+    typeof t.id === 'string' &&
+    typeof t.type === 'string' &&
+    TASK_TYPES.includes(t.type) &&
+    typeof t.question === 'string' &&
+    Array.isArray(t.parts) &&
+    (typeof t.answer === 'number' || typeof t.answer === 'string') &&
+    typeof t.answerMode === 'string' &&
+    ANSWER_MODES.includes(t.answerMode) &&
+    typeof t.reward === 'number' &&
+    Array.isArray(t.operands) &&
+    typeof t.hint === 'string' &&
+    typeof t.fingerprint === 'string'
+  )
+}
+
+export function serializeRunFromState(state: GameState): RunCheckpoint | null {
+  if (
+    state.phase !== 'playing' &&
+    state.phase !== 'feedback' &&
+    state.phase !== 'shop'
+  ) {
+    return null
+  }
+  if (state.hearts <= 0) return null
+  const phase = state.phase === 'shop' ? 'shop' : 'playing'
+  if (phase === 'playing' && !state.task) return null
+  return {
+    phase,
+    level: state.level,
+    hearts: state.hearts,
+    coins: state.coins,
+    inventory: state.inventory,
+    task: phase === 'playing' ? state.task : null,
+    hintUsedOnTask: phase === 'playing' ? state.hintUsedOnTask : false,
+    shownHint: phase === 'playing' ? state.shownHint : null,
+    shopOffer: phase === 'shop' ? state.shopOffer : [],
+    stickerReveal: phase === 'shop' ? state.stickerReveal : null,
+    stats: state.stats,
+    recentFingerprints: state.recentFingerprints,
+    recentTypes: state.recentTypes,
+    recentAnswerModes: state.recentAnswerModes,
+  }
+}
+
+export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
+  if (!raw || typeof raw !== 'object') return null
+  const d = raw as Record<string, unknown>
+  if (d.version !== gameConfig.runCheckpointVersion) return null
+  if (d.phase !== 'playing' && d.phase !== 'shop') return null
+  if (!isNonNegInt(d.level) || d.level < 1) return null
+  if (!isNonNegInt(d.hearts) || d.hearts < 1) return null
+  if (d.hearts > gameConfig.hearts.max) return null
+  if (!isNonNegInt(d.coins)) return null
+  const inv = d.inventory as Record<string, unknown> | undefined
+  if (
+    !inv ||
+    !isNonNegInt(inv.hint) ||
+    !isNonNegInt(inv.skip) ||
+    !isNonNegInt(inv.potion)
+  ) {
+    return null
+  }
+
+  let task: MathTask | null = null
+  let shopOffer: string[] = []
+  if (d.phase === 'playing') {
+    if (!isValidTask(d.task)) return null
+    task = d.task
+  } else {
+    if (!isStringArray(d.shopOffer)) return null
+    shopOffer = d.shopOffer.filter((id) => getSticker(id) !== undefined)
+  }
+
+  const st = d.stats as Record<string, unknown> | undefined
+  const stats =
+    st && isNonNegInt(st.correct) && isNonNegInt(st.wrong) && isNonNegInt(st.coinsEarned)
+      ? { correct: st.correct, wrong: st.wrong, coinsEarned: st.coinsEarned }
+      : { correct: 0, wrong: 0, coinsEarned: 0 }
+
+  let reveal: StickerReveal | null = null
+  const r = d.stickerReveal as Record<string, unknown> | null | undefined
+  if (d.phase === 'shop' && r && typeof r.stickerId === 'string' && typeof r.editionId === 'string') {
+    reveal = {
+      stickerId: r.stickerId,
+      editionId: r.editionId,
+      completedEditionId:
+        typeof r.completedEditionId === 'string' ? r.completedEditionId : null,
+    }
+  }
+
+  return {
+    phase: d.phase,
+    level: d.level,
+    hearts: d.hearts,
+    coins: d.coins,
+    inventory: { hint: inv.hint, skip: inv.skip, potion: inv.potion },
+    task,
+    hintUsedOnTask: d.phase === 'playing' && d.hintUsedOnTask === true,
+    shownHint:
+      d.phase === 'playing' && typeof d.shownHint === 'string'
+        ? d.shownHint
+        : null,
+    shopOffer,
+    stickerReveal: reveal,
+    stats,
+    recentFingerprints: isStringArray(d.recentFingerprints)
+      ? d.recentFingerprints
+      : [],
+    recentTypes: (Array.isArray(d.recentTypes)
+      ? d.recentTypes.filter((x) => TASK_TYPES.includes(x as string))
+      : []) as TaskType[],
+    recentAnswerModes: (Array.isArray(d.recentAnswerModes)
+      ? d.recentAnswerModes.filter((x) => ANSWER_MODES.includes(x as string))
+      : []) as AnswerMode[],
+  }
+}
+
+export function saveRunCheckpoint(checkpoint: RunCheckpoint): void {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    storage.setItem(
+      gameConfig.storageKeys.runCheckpoint,
+      JSON.stringify({
+        version: gameConfig.runCheckpointVersion,
+        ...checkpoint,
+      }),
+    )
+  } catch {
+    // Ignore quota / access errors
+  }
+}
+
+export function loadRunCheckpoint(): RunCheckpoint | null {
+  const storage = getStorage()
+  if (!storage) return null
+  try {
+    const raw = storage.getItem(gameConfig.storageKeys.runCheckpoint)
+    if (raw === null) return null
+    return sanitizeRunCheckpoint(JSON.parse(raw))
+  } catch {
+    return null
+  }
+}
+
+export function clearRunCheckpoint(): void {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    storage.removeItem(gameConfig.storageKeys.runCheckpoint)
+  } catch {
+    // Ignore
   }
 }

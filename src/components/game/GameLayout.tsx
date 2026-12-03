@@ -3,6 +3,7 @@ import type { ComparisonSign, GameState, InventoryItemId } from '../../game/engi
 import { getTotalProgress } from '../../game/stickers/collection'
 import { AlbumButton } from '../stickers/AlbumButton'
 import { PinnedSticker } from '../stickers/PinnedSticker'
+import { ExitGameButton } from '../ui/ExitGameButton'
 import { SoundToggle } from '../ui/SoundToggle'
 import { CoinsDisplay } from './CoinsDisplay'
 import { FeedbackOverlay } from './FeedbackOverlay'
@@ -18,6 +19,7 @@ interface GameLayoutProps {
   onAnswer: (value: number | ComparisonSign | string) => void
   onUseItem: (id: InventoryItemId) => void
   onToggleSound: () => void
+  onExitGame: () => void
   onOpenAlbum: () => void
 }
 
@@ -27,6 +29,7 @@ export function GameLayout({
   onAnswer,
   onUseItem,
   onToggleSound,
+  onExitGame,
   onOpenAlbum,
 }: GameLayoutProps) {
   const [inventoryOpen, setInventoryOpen] = useState(false)
@@ -51,6 +54,7 @@ export function GameLayout({
             onClick={onOpenAlbum}
           />
           <SoundToggle enabled={state.soundEnabled} onToggle={onToggleSound} />
+          <ExitGameButton onExit={onExitGame} />
         </div>
       </div>
 
