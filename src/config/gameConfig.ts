@@ -65,6 +65,7 @@ export const gameConfig = {
     soundEnabled: 'math-survival-sound',
     collection: 'math-survival-collection',
     runCheckpoint: 'math-survival-run',
+    albumPage: 'math-survival-album-page',
   },
   runCheckpointVersion: 1,
 } as const

@@ -12,6 +12,7 @@ interface EditionDef {
   description: string
   color: string
   accent: string
+  icon: string
   prices: number[]
   unlockLevels: number[]
   stickers: StickerDef[]
@@ -44,6 +45,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Ohniví draci a magické hory',
     color: '#c0392b',
     accent: '#f39c12',
+    icon: '🐉',
     prices: TIER_A_PRICES,
     unlockLevels: unlockLevelsFrom(10),
     stickers: [
@@ -65,6 +67,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Skřítci, stromy a tajemná světýlka',
     color: '#1e8449',
     accent: '#a3e635',
+    icon: '🍄',
     prices: TIER_A_PRICES,
     unlockLevels: unlockLevelsFrom(10),
     stickers: [
@@ -86,6 +89,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Korály, ryby a mořské dobrodružství',
     color: '#1a5276',
     accent: '#5dade2',
+    icon: '🐠',
     prices: TIER_A_PRICES,
     unlockLevels: unlockLevelsFrom(10),
     stickers: [
@@ -107,6 +111,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Rakety, planety a hvězdný prach',
     color: '#5b2c6f',
     accent: '#bb8fce',
+    icon: '🚀',
     prices: TIER_B_PRICES,
     unlockLevels: unlockLevelsFrom(20),
     stickers: [
@@ -128,6 +133,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Roztomilá zvířátka ze všech koutů světa',
     color: '#b9770e',
     accent: '#f5b041',
+    icon: '🐼',
     prices: TIER_B_PRICES,
     unlockLevels: unlockLevelsFrom(20),
     stickers: [
@@ -149,6 +155,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Jednorožci, víly a kouzelné příběhy',
     color: '#9b59b6',
     accent: '#f8bbd0',
+    icon: '🦄',
     prices: TIER_B_PRICES,
     unlockLevels: unlockLevelsFrom(20),
     stickers: [
@@ -170,6 +177,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Dinosauři, vejce a pravěké dobrodružství',
     color: '#196f3d',
     accent: '#58d68d',
+    icon: '🦖',
     prices: TIER_C_PRICES,
     unlockLevels: unlockLevelsFrom(30),
     stickers: [
@@ -191,6 +199,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Roboti, převody a vesmírné dílny',
     color: '#2874a6',
     accent: '#85c1e9',
+    icon: '🤖',
     prices: TIER_C_PRICES,
     unlockLevels: unlockLevelsFrom(30),
     stickers: [
@@ -212,6 +221,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Květiny, včelky a zahradní kouzla',
     color: '#148f77',
     accent: '#f7dc6f',
+    icon: '🌻',
     prices: TIER_D_PRICES,
     unlockLevels: unlockLevelsFrom(40),
     stickers: [
@@ -233,6 +243,7 @@ const EDITION_DEFS: EditionDef[] = [
     description: 'Odvážní hrdinové a jejich výpravy',
     color: '#922b21',
     accent: '#f4d03f',
+    icon: '⚔️',
     prices: TIER_D_PRICES,
     unlockLevels: unlockLevelsFrom(40),
     stickers: [
@@ -272,6 +283,9 @@ function buildCatalog(): { editions: StickerEdition[]; stickers: Sticker[] } {
       id: def.id,
       name: def.name,
       description: def.description,
+      color: def.color,
+      accent: def.accent,
+      icon: def.icon,
       image: `/stickers/${def.id}/cover.svg`,
       stickerIds,
     })

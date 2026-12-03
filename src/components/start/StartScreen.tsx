@@ -45,7 +45,7 @@ export function StartScreen({
         animate={{ y: 0, opacity: 1 }}
         className="float-soft"
       >
-        <div className="absolute -right-20 -top-12">
+        <div className="absolute -right-8 sm:-right-20 -top-12 scale-110">
           <PinnedSticker stickerId={collection.pinnedStickerId} />
         </div>
         <div className="mb-4 text-6xl sm:text-7xl">🧮</div>

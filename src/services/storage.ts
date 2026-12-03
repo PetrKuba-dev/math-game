@@ -119,6 +119,31 @@ export function saveCollection(collection: CollectionState): void {
   }
 }
 
+export function loadAlbumPage(pageCount: number): number {
+  const storage = getStorage()
+  if (!storage) return 0
+  try {
+    const raw = storage.getItem(gameConfig.storageKeys.albumPage)
+    if (raw === null) return 0
+    const value = Number(raw)
+    if (!Number.isInteger(value) || value < 0 || value >= pageCount) return 0
+    return value
+  } catch {
+    return 0
+  }
+}
+
+export function saveAlbumPage(pageIndex: number): void {
+  const storage = getStorage()
+  if (!storage) return
+  if (!Number.isInteger(pageIndex) || pageIndex < 0) return
+  try {
+    storage.setItem(gameConfig.storageKeys.albumPage, String(pageIndex))
+  } catch {
+    // Ignore quota / access errors
+  }
+}
+
 // ---- Run checkpoint (save & continue) ----
 
 const TASK_TYPES = ['calculation', 'missing-number', 'comparison', 'multi-step']

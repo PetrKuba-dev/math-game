@@ -6,9 +6,11 @@ import {
   clearRunCheckpoint,
   loadRunCheckpoint,
   saveRunCheckpoint,
+  loadAlbumPage,
   loadBestLevel,
   loadCollection,
   loadSoundEnabled,
+  saveAlbumPage,
   saveBestLevel,
   saveCollection,
   saveSoundEnabled,
@@ -67,6 +69,17 @@ describe('storage', () => {
     expect(loadSoundEnabled()).toBe(true)
     saveSoundEnabled(false)
     expect(loadSoundEnabled()).toBe(false)
+  })
+
+  it('remembers the last album page and rejects invalid values', () => {
+    expect(loadAlbumPage(10)).toBe(0)
+    saveAlbumPage(6)
+    expect(loadAlbumPage(10)).toBe(6)
+    expect(loadAlbumPage(5)).toBe(0)
+    localStorage.setItem(gameConfig.storageKeys.albumPage, 'nope')
+    expect(loadAlbumPage(10)).toBe(0)
+    localStorage.setItem(gameConfig.storageKeys.albumPage, '2.5')
+    expect(loadAlbumPage(10)).toBe(0)
   })
 
   it('stores and loads sticker collection', () => {

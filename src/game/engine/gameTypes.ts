@@ -117,6 +117,9 @@ export interface StickerEdition {
   id: string
   name: string
   description: string
+  color: string
+  accent: string
+  icon: string
   image?: string
   stickerIds: string[]
 }

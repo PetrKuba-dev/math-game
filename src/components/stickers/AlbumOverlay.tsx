@@ -1,67 +1,80 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react'
 import type { CollectionState } from '../../game/engine/gameTypes'
 import {
-  getEditionProgress,
-  getTotalProgress,
-  isEditionComplete,
-  ownsSticker,
-} from '../../game/stickers/collection'
-import {
-  EDITIONS,
-  getEdition,
-  getStickersForEdition,
-} from '../../game/stickers/stickerCatalog'
+  getNextPage,
+  getPrevPage,
+  getVisiblePages,
+  type AlbumMode,
+} from '../../game/stickers/albumNavigation'
+import { getTotalProgress } from '../../game/stickers/collection'
+import { EDITIONS } from '../../game/stickers/stickerCatalog'
+import { loadAlbumPage, saveAlbumPage } from '../../services/storage'
 import { Button } from '../ui/Button'
-import { EditionCard } from './EditionCard'
-import { StickerSlot } from './StickerSlot'
+import { AlbumBook } from './AlbumBook'
+import { AlbumPage, type AlbumPageSide } from './AlbumPage'
+import { EditionTabs } from './EditionTabs'
 
 interface AlbumOverlayProps {
   open: boolean
-  editionId: string | null
+  initialEditionId: string | null
   collection: CollectionState
   hiddenStickerId?: string | null
   celebratingEditionId?: string | null
   onClose: () => void
-  onOpenEdition: (editionId: string | null) => void
   onSetPreferred: (editionId: string | null) => void
   onPin: (stickerId: string | null) => void
   registerSlotRef?: (stickerId: string, el: HTMLDivElement | null) => void
 }
 
+const SPREAD_QUERY = '(min-width: 768px)'
+const PAGE_COUNT = EDITIONS.length
+
+// Page width also has to fit the height: one page is roughly 1.4x taller than wide.
+const PAGE_WIDTH: Record<AlbumMode, string> = {
+  spread: 'min(calc((100vw - 11rem) / 2), calc((100dvh - 8.5rem) / 1.42), 30rem)',
+  single: 'min(calc(100vw - 5.5rem), calc((100dvh - 11rem) / 1.42), 30rem)',
+}
+
+function subscribeSpread(onChange: () => void) {
+  const query = window.matchMedia(SPREAD_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function useAlbumMode(): AlbumMode {
+  const wide = useSyncExternalStore(
+    subscribeSpread,
+    () => window.matchMedia(SPREAD_QUERY).matches,
+    () => true,
+  )
+  return wide ? 'spread' : 'single'
+}
+
+function getInitialPage(initialEditionId: string | null): number {
+  if (initialEditionId) {
+    const index = EDITIONS.findIndex((e) => e.id === initialEditionId)
+    if (index >= 0) return index
+  }
+  return loadAlbumPage(PAGE_COUNT)
+}
+
 export function AlbumOverlay({
   open,
-  editionId,
-  collection,
-  hiddenStickerId = null,
-  celebratingEditionId = null,
-  onClose,
-  onOpenEdition,
-  onSetPreferred,
-  onPin,
-  registerSlotRef,
+  initialEditionId,
+  ...props
 }: AlbumOverlayProps) {
-  const total = getTotalProgress(collection)
-  const edition = editionId ? getEdition(editionId) : null
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (editionId) onOpenEdition(null)
-        else onClose()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, editionId, onClose, onOpenEdition])
-
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-100 flex items-end justify-center sm:items-center"
+          className="fixed inset-0 z-100 flex items-center justify-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -69,186 +82,216 @@ export function AlbumOverlay({
           <button
             type="button"
             aria-label="Zavřít album"
-            className="absolute inset-0 bg-black/60"
-            onClick={onClose}
+            className="absolute inset-0 bg-black/70"
+            onClick={props.onClose}
           />
-
-          <motion.div
-            ref={panelRef}
-            role="dialog"
-            aria-label="Album samolepek"
-            initial={{ y: 40, opacity: 0, scale: 0.96 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 24, opacity: 0, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className={[
-              'relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl bg-[#1a0b3c] shadow-2xl sm:mx-4 sm:rounded-3xl',
-              celebratingEditionId && editionId === celebratingEditionId
-                ? 'ring-4 ring-arcade-yellow'
-                : '',
-            ].join(' ')}
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-              <div className="min-w-0">
-                {edition ? (
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label="Zpět na přehled"
-                      onClick={() => onOpenEdition(null)}
-                    >
-                      ←
-                    </Button>
-                    <div className="min-w-0">
-                      <h2 className="truncate text-lg font-bold text-arcade-yellow sm:text-xl">
-                        {edition.name}
-                      </h2>
-                      <p className="truncate text-sm text-white/60">
-                        {edition.description}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <h2 className="text-lg font-bold text-arcade-yellow sm:text-xl">
-                      📒 Album samolepek
-                    </h2>
-                    <p className="text-sm text-white/70">
-                      Sbírka:{' '}
-                      <span className="font-bold text-white">
-                        {total.owned}/{total.total}
-                      </span>
-                    </p>
-                  </div>
-                )}
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Zavřít"
-                onClick={onClose}
-              >
-                ✕
-              </Button>
-            </div>
-
-            <div className="overflow-y-auto p-4 sm:p-5">
-              {!edition && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 sm:gap-4">
-                  {EDITIONS.map((entry) => {
-                    const progress = getEditionProgress(collection, entry.id)
-                    return (
-                      <EditionCard
-                        key={entry.id}
-                        edition={entry}
-                        owned={progress.owned}
-                        total={progress.total}
-                        isPreferred={
-                          collection.preferredEditionId === entry.id
-                        }
-                        isComplete={isEditionComplete(collection, entry.id)}
-                        onOpen={() => onOpenEdition(entry.id)}
-                      />
-                    )
-                  })}
-                </div>
-              )}
-
-              {edition && (
-                <EditionDetail
-                  editionId={edition.id}
-                  collection={collection}
-                  hiddenStickerId={hiddenStickerId}
-                  celebrating={celebratingEditionId === edition.id}
-                  onSetPreferred={onSetPreferred}
-                  onPin={onPin}
-                  registerSlotRef={registerSlotRef}
-                />
-              )}
-            </div>
-          </motion.div>
+          <AlbumContent
+            key={initialEditionId ?? 'last'}
+            initialEditionId={initialEditionId}
+            {...props}
+          />
         </motion.div>
       )}
     </AnimatePresence>
   )
 }
 
-function EditionDetail({
-  editionId,
+function AlbumContent({
+  initialEditionId,
   collection,
-  hiddenStickerId,
-  celebrating,
+  hiddenStickerId = null,
+  celebratingEditionId = null,
+  onClose,
   onSetPreferred,
   onPin,
   registerSlotRef,
-}: {
-  editionId: string
-  collection: CollectionState
-  hiddenStickerId: string | null
-  celebrating: boolean
-  onSetPreferred: (editionId: string | null) => void
-  onPin: (stickerId: string | null) => void
-  registerSlotRef?: (stickerId: string, el: HTMLDivElement | null) => void
-}) {
-  const stickers = getStickersForEdition(editionId)
-  const progress = getEditionProgress(collection, editionId)
-  const complete = isEditionComplete(collection, editionId)
-  const isPreferred = collection.preferredEditionId === editionId
-  const remaining = progress.total - progress.owned
+}: Omit<AlbumOverlayProps, 'open'>) {
+  const mode = useAlbumMode()
+  const [pageIndex, setPageIndex] = useState(() =>
+    getInitialPage(initialEditionId),
+  )
+  const [selectedStickerId, setSelectedStickerId] = useState<string | null>(
+    null,
+  )
+  const [flipping, setFlipping] = useState(false)
+  const total = getTotalProgress(collection)
+  const visiblePages = getVisiblePages(pageIndex, mode, PAGE_COUNT)
+  const prevPage = getPrevPage(pageIndex, mode)
+  const nextPage = getNextPage(pageIndex, mode, PAGE_COUNT)
+
+  useEffect(() => {
+    saveAlbumPage(pageIndex)
+  }, [pageIndex])
+
+  const goTo = useCallback((page: number | null) => {
+    if (page === null) return
+    setSelectedStickerId(null)
+    setPageIndex(page)
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (selectedStickerId) setSelectedStickerId(null)
+        else onClose()
+      } else if (event.key === 'ArrowLeft') {
+        goTo(prevPage)
+      } else if (event.key === 'ArrowRight') {
+        goTo(nextPage)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedStickerId, prevPage, nextPage, goTo, onClose])
+
+  const renderPage = (
+    page: number,
+    side: AlbumPageSide,
+    interactive: boolean,
+  ) => {
+    const edition = EDITIONS[page]
+    if (!edition) return null
+    return (
+      <AlbumPage
+        key={edition.id}
+        editionId={edition.id}
+        side={side}
+        collection={collection}
+        hiddenStickerId={hiddenStickerId}
+        celebrating={celebratingEditionId === edition.id}
+        selectedStickerId={selectedStickerId}
+        interactive={interactive}
+        onSelectSticker={setSelectedStickerId}
+        onSetPreferred={onSetPreferred}
+        onPin={onPin}
+        registerSlotRef={registerSlotRef}
+      />
+    )
+  }
+
+  const pageLabel =
+    visiblePages.length === 2
+      ? `${visiblePages[0]! + 1}–${visiblePages[1]! + 1} / ${PAGE_COUNT}`
+      : `${visiblePages[0]! + 1} / ${PAGE_COUNT}`
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-3">
-        <div>
-          <div className="text-lg font-bold text-arcade-yellow">
-            {progress.owned}/{progress.total}
-          </div>
-          <div className="text-sm text-white/70">
-            {complete
-              ? 'Edice dokončena! ⭐'
-              : remaining === 1
-                ? 'Zbývá 1 samolepka'
-                : `Zbývá ${remaining} samolepek`}
-          </div>
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Album samolepek"
+      initial={{ y: 40, opacity: 0, scale: 0.96 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: 24, opacity: 0, scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      className="relative z-10 flex max-h-dvh flex-col items-center gap-2 px-2 py-3 sm:gap-3"
+      style={{ '--page-w': PAGE_WIDTH[mode] } as CSSProperties}
+      onClick={() => setSelectedStickerId(null)}
+    >
+      <div className="flex w-full items-center justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-arcade-yellow sm:text-xl">
+            📒 Album samolepek
+          </h2>
+          <p className="text-sm text-white/70">
+            Sbírka:{' '}
+            <span className="font-bold text-white">
+              {total.owned}/{total.total}
+            </span>
+          </p>
         </div>
-        <Button
-          size="sm"
-          variant={isPreferred ? 'secondary' : 'primary'}
-          disabled={complete}
-          onClick={() =>
-            onSetPreferred(isPreferred ? null : editionId)
-          }
-        >
-          {complete
-            ? 'Dokončeno'
-            : isPreferred
-              ? 'Zrušit hledání'
-              : '🔍 Hledat tuto edici'}
+        <Button size="sm" variant="ghost" aria-label="Zavřít" onClick={onClose}>
+          ✕
         </Button>
       </div>
 
-      {celebrating && (
-        <div className="rounded-2xl bg-arcade-yellow/20 px-4 py-3 text-center text-lg font-bold text-arcade-yellow">
-          🎉 EDICE DOKONČENA!
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-        {stickers.map((sticker, index) => (
-          <StickerSlot
-            key={sticker.id}
-            ref={(el) => registerSlotRef?.(sticker.id, el)}
-            sticker={sticker}
-            index={index}
-            owned={ownsSticker(collection, sticker.id)}
-            pinned={collection.pinnedStickerId === sticker.id}
-            forceHidden={hiddenStickerId === sticker.id}
-            onPin={() => onPin(sticker.id)}
-            onUnpin={() => onPin(null)}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {mode === 'spread' && (
+          <ArrowButton
+            direction="prev"
+            disabled={prevPage === null}
+            onClick={() => goTo(prevPage)}
           />
-        ))}
+        )}
+
+        <div className="flex items-stretch">
+          <motion.div
+            className="touch-pan-y"
+            onPanEnd={(_, info) => {
+              if (flipping) return
+              if (info.offset.x < -60) goTo(nextPage)
+              else if (info.offset.x > 60) goTo(prevPage)
+            }}
+          >
+            <AlbumBook
+              pageIndex={pageIndex}
+              pageCount={PAGE_COUNT}
+              mode={mode}
+              renderPage={renderPage}
+              onFlippingChange={setFlipping}
+            />
+          </motion.div>
+          <EditionTabs
+            visiblePages={visiblePages}
+            collection={collection}
+            onSelect={goTo}
+          />
+        </div>
+
+        {mode === 'spread' && (
+          <ArrowButton
+            direction="next"
+            disabled={nextPage === null}
+            onClick={() => goTo(nextPage)}
+          />
+        )}
       </div>
-    </div>
+
+      {mode === 'single' ? (
+        <div className="flex items-center gap-4">
+          <ArrowButton
+            direction="prev"
+            disabled={prevPage === null}
+            onClick={() => goTo(prevPage)}
+          />
+          <span className="min-w-14 text-center text-sm font-semibold text-white/70 tabular-nums">
+            {pageLabel}
+          </span>
+          <ArrowButton
+            direction="next"
+            disabled={nextPage === null}
+            onClick={() => goTo(nextPage)}
+          />
+        </div>
+      ) : (
+        <span className="text-sm font-semibold text-white/60 tabular-nums">
+          {pageLabel}
+        </span>
+      )}
+    </motion.div>
+  )
+}
+
+function ArrowButton({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: 'prev' | 'next'
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={direction === 'prev' ? 'Předchozí stránka' : 'Další stránka'}
+      disabled={disabled}
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
+      }}
+      className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold text-white shadow-lg transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:size-12"
+    >
+      {direction === 'prev' ? '←' : '→'}
+    </button>
   )
 }

@@ -31,7 +31,9 @@ export default function App() {
   } = useGame()
 
   const [albumOpen, setAlbumOpen] = useState(false)
-  const [albumEditionId, setAlbumEditionId] = useState<string | null>(null)
+  const [albumInitialEditionId, setAlbumInitialEditionId] = useState<
+    string | null
+  >(null)
   const [hiddenStickerId, setHiddenStickerId] = useState<string | null>(null)
   const [celebratingEditionId, setCelebratingEditionId] = useState<
     string | null
@@ -39,13 +41,13 @@ export default function App() {
   const slotRefs = useRef(new Map<string, HTMLDivElement>())
 
   const openAlbum = useCallback((editionId: string | null = null) => {
-    setAlbumEditionId(editionId)
+    setAlbumInitialEditionId(editionId)
     setAlbumOpen(true)
   }, [])
 
   const closeAlbum = useCallback(() => {
     setAlbumOpen(false)
-    setAlbumEditionId(null)
+    setAlbumInitialEditionId(null)
   }, [])
 
   const registerSlotRef = useCallback(
@@ -141,12 +143,11 @@ export default function App() {
 
         <AlbumOverlay
           open={albumOpen}
-          editionId={albumEditionId}
+          initialEditionId={albumInitialEditionId}
           collection={state.collection}
           hiddenStickerId={hiddenStickerId}
           celebratingEditionId={celebratingEditionId}
           onClose={closeAlbum}
-          onOpenEdition={setAlbumEditionId}
           onSetPreferred={setPreferredEdition}
           onPin={pinSticker}
           registerSlotRef={registerSlotRef}

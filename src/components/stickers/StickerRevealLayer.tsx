@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import type { StickerReveal } from '../../game/engine/gameTypes'
+import { getStickerPlacement } from '../../game/stickers/albumLayout'
 import { getEdition, getSticker } from '../../game/stickers/stickerCatalog'
 import { playSound } from '../../services/sound'
 import { EditionCompleteCelebration } from './EditionCompleteCelebration'
@@ -14,6 +15,11 @@ interface StickerRevealLayerProps {
   onHiddenChange: (stickerId: string | null) => void
   onCelebratingChange: (editionId: string | null) => void
   onComplete: () => void
+}
+
+function getSlotRotation(stickerId: string, editionId: string): number {
+  const index = getEdition(editionId)?.stickerIds.indexOf(stickerId) ?? -1
+  return index >= 0 ? getStickerPlacement(editionId, index).rotate : 0
 }
 
 export function StickerRevealLayer({
@@ -54,6 +60,7 @@ function RevealSequence({
     x: number
     y: number
     scale: number
+    rotate: number
   } | null>(null)
 
   useEffect(() => {
@@ -64,19 +71,24 @@ function RevealSequence({
     timers.push(
       window.setTimeout(() => {
         const rect = getSlotRect(reveal.stickerId)
+        const rotate = getSlotRotation(reveal.stickerId, reveal.editionId)
         if (rect) {
           const centerX = window.innerWidth / 2
           const centerY = window.innerHeight / 2
           const slotCenterX = rect.left + rect.width / 2
           const slotCenterY = rect.top + rect.height / 2
-          const scale = Math.max(0.35, Math.min(0.7, rect.width / 128))
+          // The bounding box of a tilted slot is wider than the slot itself.
+          const radians = (Math.abs(rotate) * Math.PI) / 180
+          const slotWidth = rect.width / (Math.cos(radians) + Math.sin(radians))
+          const scale = Math.max(0.3, Math.min(0.9, slotWidth / 128))
           setTarget({
             x: slotCenterX - centerX,
             y: slotCenterY - centerY,
             scale,
+            rotate,
           })
         } else {
-          setTarget({ x: 0, y: -120, scale: 0.5 })
+          setTarget({ x: 0, y: -120, scale: 0.5, rotate: 0 })
         }
         setPhase('fly')
       }, 700),
@@ -122,7 +134,7 @@ function RevealSequence({
       <AnimatePresence>
         {phase !== 'celebrate' && (
           <motion.div
-            className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center"
+            className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -136,7 +148,7 @@ function RevealSequence({
                       x: target.x,
                       y: target.y,
                       scale: target.scale,
-                      rotate: 6,
+                      rotate: target.rotate + 8,
                       opacity: 1,
                     }
                   : phase === 'landed'
@@ -144,7 +156,7 @@ function RevealSequence({
                         x: target?.x ?? 0,
                         y: target?.y ?? 0,
                         scale: (target?.scale ?? 0.5) * 1.15,
-                        rotate: 0,
+                        rotate: target?.rotate ?? 0,
                         opacity: 1,
                       }
                     : { scale: 1.15, rotate: 0, opacity: 1, x: 0, y: 0 }

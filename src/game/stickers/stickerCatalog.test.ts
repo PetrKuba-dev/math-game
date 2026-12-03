@@ -34,6 +34,14 @@ describe('stickerCatalog', () => {
     }
   })
 
+  it('gives every edition a color, accent and icon for the album tabs', () => {
+    for (const edition of EDITIONS) {
+      expect(edition.color).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(edition.accent).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(edition.icon.length).toBeGreaterThan(0)
+    }
+  })
+
   it('has positive prices and unlock levels that are multiples of 10', () => {
     for (const sticker of STICKERS) {
       expect(sticker.price).toBeGreaterThan(0)
