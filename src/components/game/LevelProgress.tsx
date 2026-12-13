@@ -47,8 +47,8 @@ export function LevelProgress({ level }: LevelProgressProps) {
                 <span className="absolute -right-1 -top-1 text-xs">✓</span>
               )}
               {isShop && (
-                <span className="absolute -bottom-1 text-sm" aria-hidden>
-                  🛒
+                <span className="absolute flex items-center justify-center w-8 h-8 bg-arcade-yellow rounded-full ring-2 ring-arcade-purple -top-5 text-sm" aria-hidden>
+                  <span className="drop-shadow-[0_0_1px_rgba(0,0,0,1)]">🛒</span>
                 </span>
               )}
             </motion.div>

@@ -6,14 +6,16 @@ import { getEdition, getSticker } from '../../game/stickers/stickerCatalog'
 import { playSound } from '../../services/sound'
 import { EditionCompleteCelebration } from './EditionCompleteCelebration'
 import { StickerImage } from './StickerImage'
+import { StickerRevealIntro } from './StickerRevealIntro'
 
-type Phase = 'highlight' | 'fly' | 'landed' | 'celebrate' | 'done'
+type Phase = 'intro' | 'highlight' | 'fly' | 'landed' | 'celebrate' | 'done'
 
 interface StickerRevealLayerProps {
   reveal: StickerReveal | null
   getSlotRect: (stickerId: string) => DOMRect | null
   onHiddenChange: (stickerId: string | null) => void
   onCelebratingChange: (editionId: string | null) => void
+  onAddToAlbum: (editionId: string) => void
   onComplete: () => void
 }
 
@@ -27,6 +29,7 @@ export function StickerRevealLayer({
   getSlotRect,
   onHiddenChange,
   onCelebratingChange,
+  onAddToAlbum,
   onComplete,
 }: StickerRevealLayerProps) {
   if (!reveal) return null
@@ -37,6 +40,7 @@ export function StickerRevealLayer({
       getSlotRect={getSlotRect}
       onHiddenChange={onHiddenChange}
       onCelebratingChange={onCelebratingChange}
+      onAddToAlbum={onAddToAlbum}
       onComplete={onComplete}
     />
   )
@@ -47,15 +51,18 @@ function RevealSequence({
   getSlotRect,
   onHiddenChange,
   onCelebratingChange,
+  onAddToAlbum,
   onComplete,
 }: {
   reveal: StickerReveal
   getSlotRect: (stickerId: string) => DOMRect | null
   onHiddenChange: (stickerId: string | null) => void
   onCelebratingChange: (editionId: string | null) => void
+  onAddToAlbum: (editionId: string) => void
   onComplete: () => void
 }) {
-  const [phase, setPhase] = useState<Phase>('highlight')
+  const [phase, setPhase] = useState<Phase>('intro')
+  const [albumInsertStarted, setAlbumInsertStarted] = useState(false)
   const [target, setTarget] = useState<{
     x: number
     y: number
@@ -64,6 +71,8 @@ function RevealSequence({
   } | null>(null)
 
   useEffect(() => {
+    if (!albumInsertStarted) return
+
     onHiddenChange(reveal.stickerId)
     onCelebratingChange(null)
 
@@ -120,19 +129,47 @@ function RevealSequence({
       onHiddenChange(null)
       onCelebratingChange(null)
     }
-  }, [reveal, getSlotRect, onHiddenChange, onCelebratingChange, onComplete])
+  }, [
+    albumInsertStarted,
+    reveal,
+    getSlotRect,
+    onHiddenChange,
+    onCelebratingChange,
+    onComplete,
+  ])
 
   const sticker = getSticker(reveal.stickerId)
+  const edition = getEdition(reveal.editionId)
   const completedEdition = reveal.completedEditionId
     ? getEdition(reveal.completedEditionId)
     : null
 
   if (!sticker || phase === 'done') return null
 
+  const handleIntroConfirm = () => {
+    onAddToAlbum(reveal.editionId)
+    setPhase('highlight')
+    setAlbumInsertStarted(true)
+  }
+
+  const showFlyLayer =
+    phase === 'highlight' || phase === 'fly' || phase === 'landed'
+
   return (
     <>
       <AnimatePresence>
-        {phase !== 'celebrate' && (
+        {phase === 'intro' && (
+          <StickerRevealIntro
+            key="intro"
+            sticker={sticker}
+            edition={edition ?? null}
+            onConfirm={handleIntroConfirm}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showFlyLayer && (
           <motion.div
             className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center"
             initial={{ opacity: 0 }}
@@ -141,7 +178,7 @@ function RevealSequence({
           >
             <div className="absolute inset-0 bg-black/50" />
             <motion.div
-              initial={{ scale: 0.4, rotate: -12, opacity: 0 }}
+              initial={{ scale: 1.12, rotate: 0, opacity: 1 }}
               animate={
                 phase === 'fly' && target
                   ? {

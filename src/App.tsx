@@ -7,10 +7,13 @@ import { StartScreen } from './components/start/StartScreen'
 import { AlbumOverlay } from './components/stickers/AlbumOverlay'
 import { StickerRevealLayer } from './components/stickers/StickerRevealLayer'
 import type { InventoryItemId } from './game/engine/gameTypes'
+import { HeartsPulse } from './components/ui/HeartsPulse'
 import { getSticker } from './game/stickers/stickerCatalog'
 import { useGame } from './hooks/useGame'
 
 export default function App() {
+  const [albumOpen, setAlbumOpen] = useState(false)
+
   const {
     state,
     startGame,
@@ -21,6 +24,7 @@ export default function App() {
     useHint: applyHint,
     useSkip: applySkip,
     usePotion: applyPotion,
+    useBoost: applyBoost,
     buyItem,
     buySticker,
     dismissStickerReveal,
@@ -28,9 +32,7 @@ export default function App() {
     setPreferredEdition,
     leaveShop,
     toggleSound,
-  } = useGame()
-
-  const [albumOpen, setAlbumOpen] = useState(false)
+  } = useGame({ paused: albumOpen })
   const [albumInitialEditionId, setAlbumInitialEditionId] = useState<
     string | null
   >(null)
@@ -73,11 +75,9 @@ export default function App() {
       if (state.collection.ownedStickerIds.includes(stickerId)) return
       if (state.coins < sticker.price) return
       buySticker(stickerId)
-      openAlbum(sticker.editionId)
     },
     [
       buySticker,
-      openAlbum,
       state.phase,
       state.stickerReveal,
       state.shopOffer,
@@ -86,10 +86,18 @@ export default function App() {
     ],
   )
 
+  const handleAddStickerToAlbum = useCallback(
+    (editionId: string) => {
+      openAlbum(editionId)
+    },
+    [openAlbum],
+  )
+
   const onUseItem = (id: InventoryItemId) => {
     if (id === 'hint') applyHint()
     else if (id === 'skip') applySkip()
-    else applyPotion()
+    else if (id === 'potion') applyPotion()
+    else if (id === 'boost') applyBoost()
   }
 
   return (
@@ -141,6 +149,8 @@ export default function App() {
           />
         )}
 
+        <HeartsPulse hearts={state.hearts} phase={state.phase} />
+
         <AlbumOverlay
           open={albumOpen}
           initialEditionId={albumInitialEditionId}
@@ -158,6 +168,7 @@ export default function App() {
           getSlotRect={getSlotRect}
           onHiddenChange={setHiddenStickerId}
           onCelebratingChange={setCelebratingEditionId}
+          onAddToAlbum={handleAddStickerToAlbum}
           onComplete={dismissStickerReveal}
         />
       </div>

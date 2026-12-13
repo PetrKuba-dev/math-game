@@ -7,7 +7,6 @@ import { TaskRenderer } from './TaskRenderer'
 interface MathTaskProps {
   task: MathTaskModel
   level: number
-  hint: string | null
   disabled?: boolean
   onAnswer: (value: number | ComparisonSign | string) => void
 }
@@ -27,7 +26,6 @@ const difficultyColor = {
 export function MathTask({
   task,
   level,
-  hint,
   disabled,
   onAnswer,
 }: MathTaskProps) {
@@ -49,12 +47,6 @@ export function MathTask({
 
       <TaskRenderer task={task} />
 
-      {hint && (
-        <div className="max-w-lg rounded-2xl bg-arcade-cyan/20 px-3 py-2 text-center text-base text-arcade-cyan sm:px-4 sm:py-3 sm:text-lg">
-          💡 {hint}
-        </div>
-      )}
-
       {task.answerMode === 'choice' && task.choices && (
         <AnswerOptions
           choices={task.choices}
@@ -66,7 +58,11 @@ export function MathTask({
         <NumberPad key={task.id} disabled={disabled} onSubmit={onAnswer} />
       )}
       {task.answerMode === 'comparison' && (
-        <ComparisonButtons disabled={disabled} onSelect={onAnswer} />
+        <ComparisonButtons
+          options={task.signChoices}
+          disabled={disabled}
+          onSelect={onAnswer}
+        />
       )}
     </div>
   )

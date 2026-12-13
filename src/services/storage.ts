@@ -4,7 +4,9 @@ import type {
   CollectionState,
   GameState,
   MathTask,
+  InventoryItemId,
   RunCheckpoint,
+  ShopDiscount,
   StickerReveal,
   TaskType,
 } from '../game/engine/gameTypes'
@@ -195,8 +197,8 @@ export function serializeRunFromState(state: GameState): RunCheckpoint | null {
     inventory: state.inventory,
     task: phase === 'playing' ? state.task : null,
     hintUsedOnTask: phase === 'playing' ? state.hintUsedOnTask : false,
-    shownHint: phase === 'playing' ? state.shownHint : null,
     shopOffer: phase === 'shop' ? state.shopOffer : [],
+    shopDiscount: phase === 'shop' ? state.shopDiscount : null,
     stickerReveal: phase === 'shop' ? state.stickerReveal : null,
     stats: state.stats,
     recentFingerprints: state.recentFingerprints,
@@ -223,6 +225,7 @@ export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
   ) {
     return null
   }
+  const boost = isNonNegInt(inv.boost) ? inv.boost : 0
 
   let task: MathTask | null = null
   let shopOffer: string[] = []
@@ -240,6 +243,22 @@ export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
       ? { correct: st.correct, wrong: st.wrong, coinsEarned: st.coinsEarned }
       : { correct: 0, wrong: 0, coinsEarned: 0 }
 
+  let shopDiscount: ShopDiscount | null = null
+  const sd = d.shopDiscount as Record<string, unknown> | null | undefined
+  if (
+    d.phase === 'shop' &&
+    sd &&
+    typeof sd.itemId === 'string' &&
+    sd.itemId in gameConfig.shop.prices &&
+    isNonNegInt(sd.usesLeft) &&
+    sd.usesLeft > 0
+  ) {
+    shopDiscount = {
+      itemId: sd.itemId as InventoryItemId,
+      usesLeft: Math.min(sd.usesLeft, gameConfig.shop.discount.maxUses),
+    }
+  }
+
   let reveal: StickerReveal | null = null
   const r = d.stickerReveal as Record<string, unknown> | null | undefined
   if (d.phase === 'shop' && r && typeof r.stickerId === 'string' && typeof r.editionId === 'string') {
@@ -256,14 +275,11 @@ export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
     level: d.level,
     hearts: d.hearts,
     coins: d.coins,
-    inventory: { hint: inv.hint, skip: inv.skip, potion: inv.potion },
+    inventory: { hint: inv.hint, skip: inv.skip, potion: inv.potion, boost },
     task,
     hintUsedOnTask: d.phase === 'playing' && d.hintUsedOnTask === true,
-    shownHint:
-      d.phase === 'playing' && typeof d.shownHint === 'string'
-        ? d.shownHint
-        : null,
     shopOffer,
+    ...(shopDiscount ? { shopDiscount } : {}),
     stickerReveal: reveal,
     stats,
     recentFingerprints: isStringArray(d.recentFingerprints)

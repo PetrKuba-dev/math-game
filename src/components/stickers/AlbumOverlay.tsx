@@ -38,7 +38,7 @@ const PAGE_COUNT = EDITIONS.length
 
 // Page width also has to fit the height: one page is roughly 1.4x taller than wide.
 const PAGE_WIDTH: Record<AlbumMode, string> = {
-  spread: 'min(calc((100vw - 11rem) / 2), calc((100dvh - 8.5rem) / 1.42), 30rem)',
+  spread: 'min(calc((100vw - 11rem) / 2), calc((100dvh - 8.5rem) / 1.2), 30rem)',
   single: 'min(calc(100vw - 5.5rem), calc((100dvh - 11rem) / 1.42), 30rem)',
 }
 
@@ -82,7 +82,7 @@ export function AlbumOverlay({
           <button
             type="button"
             aria-label="Zavřít album"
-            className="absolute inset-0 bg-black/70"
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={props.onClose}
           />
           <AlbumContent
@@ -200,7 +200,7 @@ function AlbumContent({
           </p>
         </div>
         <Button size="sm" variant="ghost" aria-label="Zavřít" onClick={onClose}>
-          ✕
+        ❌
         </Button>
       </div>
 
@@ -289,9 +289,9 @@ function ArrowButton({
         event.stopPropagation()
         onClick()
       }}
-      className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold text-white shadow-lg transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:size-12"
+      className="cursor-pointer flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-3xl font-bold text-white shadow-lg transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:size-12"
     >
-      {direction === 'prev' ? '←' : '→'}
+      {direction === 'prev' ? '⬅️' : '➡️'}
     </button>
   )
 }

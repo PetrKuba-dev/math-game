@@ -42,6 +42,12 @@ describe('stickerCatalog', () => {
     }
   })
 
+  it('gives every sticker a rating of 1 to 3 stars', () => {
+    for (const sticker of STICKERS) {
+      expect([1, 2, 3]).toContain(sticker.rating)
+    }
+  })
+
   it('has positive prices and unlock levels that are multiples of 10', () => {
     for (const sticker of STICKERS) {
       expect(sticker.price).toBeGreaterThan(0)

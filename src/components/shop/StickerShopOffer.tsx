@@ -5,7 +5,14 @@ import {
   getSticker,
 } from '../../game/stickers/stickerCatalog'
 import { Button } from '../ui/Button'
+import { RatingStars } from '../stickers/RatingStars'
 import { StickerImage } from '../stickers/StickerImage'
+import {
+  ShopPlank,
+  ShopShelf,
+  ShopShelfRow,
+  ShopShelfSlot,
+} from './ShopShelf'
 
 interface StickerShopOfferProps {
   offer: string[]
@@ -28,27 +35,30 @@ export function StickerShopOffer({
   const completeCollection = total.owned === total.total && total.total > 0
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold text-arcade-cyan sm:text-2xl">
-          ✨ Samolepky
-        </h2>
+    <ShopShelf
+      title="✨ Samolepky"
+      action={
         <Button size="sm" variant="ghost" onClick={onOpenAlbum}>
           📒 Album
         </Button>
-      </div>
-
+      }
+    >
       {offer.length === 0 ? (
-        <div className="rounded-3xl bg-white/10 px-4 py-6 text-center glow-soft">
-          <div className="mb-2 text-3xl">{completeCollection ? '🎉' : '🔒'}</div>
-          <p className="text-lg font-semibold">
-            {completeCollection
-              ? 'Máš všechno! 🎉'
-              : 'Další samolepky přijdou v dalším obchodě'}
-          </p>
-        </div>
+        <>
+          <div className="flex flex-col items-center px-4 py-6 text-center">
+            <div className="mb-2 text-3xl">
+              {completeCollection ? '🎉' : '🔒'}
+            </div>
+            <p className="text-lg font-semibold">
+              {completeCollection
+                ? 'Máš všechno! 🎉'
+                : 'Další samolepky přijdou v dalším obchodě'}
+            </p>
+          </div>
+          <ShopPlank />
+        </>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <ShopShelfRow size="3">
           {offer.map((stickerId) => {
             const sticker = getSticker(stickerId)
             if (!sticker) return null
@@ -57,52 +67,54 @@ export function StickerShopOffer({
             const canAfford = coins >= sticker.price
 
             return (
-              <div
+              <ShopShelfSlot
                 key={stickerId}
-                data-shop-sticker={stickerId}
-                className={[
-                  'flex flex-col rounded-3xl bg-white/10 p-4 glow-soft sm:p-5',
-                  owned ? 'ring-2 ring-arcade-green' : '',
-                ].join(' ')}
-              >
-                <div className="flex items-start gap-3 sm:flex-col sm:items-center sm:gap-2">
-                  <StickerImage
-                    src={sticker.image}
-                    alt={sticker.name}
-                    className="size-16 shrink-0 sm:size-24"
-                  />
-                  <div className="min-w-0 flex-1 text-left sm:text-center">
-                    <h3 className="text-lg font-bold sm:text-xl">
-                      {sticker.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-white/70">
-                      {edition?.name ?? ''}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-lg font-bold text-arcade-yellow">
-                    🪙 {sticker.price}
-                  </span>
-                  {owned && (
-                    <span className="text-sm font-semibold text-arcade-green">
-                      Získáno ✓
-                    </span>
-                  )}
-                </div>
-                <Button
-                  className="mt-4 w-full"
-                  variant="success"
-                  disabled={owned || !canAfford || buyingDisabled}
-                  onClick={() => onBuy(stickerId)}
+                rootProps={{ 'data-shop-sticker': stickerId }}
+                  footer={
+                    <Button
+                      variant="success"
+                      className="min-w-24"
+                      aria-label={
+                        owned
+                          ? 'Samolepka už je získaná'
+                          : `Koupit samolepku za ${sticker.price} mincí`
+                      }
+                      disabled={owned || !canAfford || buyingDisabled}
+                      onClick={() => onBuy(stickerId)}
+                    >
+                      {owned ? 'Získáno ✓' : `🪙 ${sticker.price}`}
+                    </Button>
+                  }
                 >
-                  {owned ? 'Získáno' : 'Koupit'}
-                </Button>
-              </div>
+                  <RatingStars rating={sticker.rating} className="mb-1" />
+                  <div className="relative">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-white/10 rounded-full blur-xl">
+                    </div>
+                    <StickerImage
+                      src={sticker.image}
+                      alt=""
+                      // silhouette={true}
+                      className={`size-32 shrink-0 opacity-50 lg:size-36 ${owned ? 'brightness-100' : 'brightness-0'} transition-all duration-300 delay-1000`}
+                    />
+                  </div>
+                  {edition && (
+
+                    <div 
+                      className="rounded-full flex items-center justify-center w-10 h-10"
+                      style={{ backgroundColor: edition.color }}
+                      >
+                      <span
+                        className="text-xl pb-0.5"
+                      >
+                        {edition.icon}
+                      </span>
+                    </div>
+                  )}
+              </ShopShelfSlot>
             )
           })}
-        </div>
+        </ShopShelfRow>
       )}
-    </section>
+    </ShopShelf>
   )
 }

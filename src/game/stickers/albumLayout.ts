@@ -1,5 +1,5 @@
-import { mulberry32, shuffle } from '../random'
-import { getEdition } from './stickerCatalog'
+import { mulberry32 } from '../random'
+import { getEdition, getSticker } from './stickerCatalog'
 
 export interface StickerPlacement {
   /** Center X in % of the sticker field width. */
@@ -15,7 +15,7 @@ export interface StickerPlacement {
 export const ALBUM_STICKER_SIZE = 22
 
 /** Height / width of the sticker field; the page CSS must keep this ratio. */
-export const ALBUM_FIELD_ASPECT = 1.15
+export const ALBUM_FIELD_ASPECT = 0.95
 
 // Staggered 3-2-3-2 rows: looks scattered, but the stickers never cover each other.
 const BASE_SLOTS: readonly { x: number; y: number }[] = [
@@ -35,7 +35,7 @@ const JITTER_X = 3
 const JITTER_Y = 3
 const MAX_ROTATE = 14
 const MIN_SCALE = 0.92
-const MAX_SCALE = 1.06
+const MAX_SCALE = 1.16
 
 function hashString(value: string): number {
   let hash = 0x811c9dc5
@@ -57,18 +57,20 @@ export function getEditionLayout(editionId: string): StickerPlacement[] {
   if (cached) return cached
 
   const stickerIds = getEdition(editionId)?.stickerIds ?? []
-  const slots = shuffle(mulberry32(hashString(editionId)), BASE_SLOTS)
+  // const slots = shuffle(mulberry32(hashString(editionId)), BASE_SLOTS)
+  const slots = BASE_SLOTS
   const mirrored = hashString(`${editionId}:mirror`) % 2 === 1
 
   const layout = stickerIds.map((stickerId, index) => {
     const slot = slots[index % slots.length]!
     const rng = mulberry32(hashString(stickerId))
     const baseX = mirrored ? 100 - slot.x : slot.x
+    const baseScale = getSticker(stickerId)?.scale ?? 1
     return {
       x: baseX + spread(rng, JITTER_X),
       y: slot.y + spread(rng, JITTER_Y),
       rotate: spread(rng, MAX_ROTATE),
-      scale: MIN_SCALE + rng() * (MAX_SCALE - MIN_SCALE),
+      scale: baseScale * (MIN_SCALE + rng() * (MAX_SCALE - MIN_SCALE)),
     }
   })
 

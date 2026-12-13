@@ -1,13 +1,14 @@
 import { gameConfig } from '../../config/gameConfig'
 import { isShopLevel } from '../economy/shopConfig'
 import type { GameState, InventoryItemId } from './gameTypes'
+import { canSimplify } from './simplifyTask'
 
 export function canUseHint(state: GameState): boolean {
   return (
     state.phase === 'playing' &&
     state.inventory.hint > 0 &&
-    !state.hintUsedOnTask &&
-    state.task !== null
+    state.task !== null &&
+    canSimplify(state.task)
   )
 }
 
@@ -23,6 +24,15 @@ export function canUsePotion(state: GameState): boolean {
   )
 }
 
+export function canUseBoost(state: GameState): boolean {
+  return (
+    state.phase === 'playing' &&
+    state.inventory.boost > 0 &&
+    state.boostRemainingMs === 0 &&
+    state.task !== null
+  )
+}
+
 export function canUseItem(state: GameState, id: InventoryItemId): boolean {
   switch (id) {
     case 'hint':
@@ -31,13 +41,31 @@ export function canUseItem(state: GameState, id: InventoryItemId): boolean {
       return canUseSkip(state)
     case 'potion':
       return canUsePotion(state)
+    case 'boost':
+      return canUseBoost(state)
   }
+}
+
+export function isItemDiscounted(
+  state: Pick<GameState, 'shopDiscount'>,
+  id: InventoryItemId,
+): boolean {
+  return state.shopDiscount?.itemId === id && state.shopDiscount.usesLeft > 0
+}
+
+export function getItemPrice(
+  state: Pick<GameState, 'shopDiscount'>,
+  id: InventoryItemId,
+): number {
+  const base = gameConfig.shop.prices[id]
+  return isItemDiscounted(state, id)
+    ? Math.max(1, Math.round(base * gameConfig.shop.discount.multiplier))
+    : base
 }
 
 export function canBuyItem(state: GameState, id: InventoryItemId): boolean {
   if (state.phase !== 'shop') return false
-  const price = gameConfig.shop.prices[id]
-  return state.coins >= price
+  return state.coins >= getItemPrice(state, id)
 }
 
 export function getLevelWindow(level: number): number[] {

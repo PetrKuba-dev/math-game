@@ -1,6 +1,7 @@
 import { gameConfig } from '../../config/gameConfig'
 import { applyHintPenalty } from '../economy/rewards'
-import { isShopLevel } from '../economy/shopConfig'
+import { isShopLevel, SHOP_ITEMS } from '../economy/shopConfig'
+import { getItemPrice, isItemDiscounted } from './selectors'
 import { generateTask } from '../generator/generateTask'
 import {
   addItem,
@@ -22,8 +23,10 @@ import type {
   CollectionState,
   GameState,
   MathTask,
+  ShopDiscount,
   TaskType,
 } from './gameTypes'
+import { simplifyTask } from './simplifyTask'
 
 function pushLimited<T>(list: T[], item: T, size: number): T[] {
   return [...list, item].slice(-size)
@@ -82,7 +85,6 @@ export function createInitialState(
     inventory: createEmptyInventory(),
     task: null,
     hintUsedOnTask: false,
-    shownHint: null,
     feedback: null,
     stats: { correct: 0, wrong: 0, coinsEarned: 0 },
     bestLevel,
@@ -92,7 +94,18 @@ export function createInitialState(
     soundEnabled,
     collection,
     shopOffer: [],
+    shopDiscount: null,
     stickerReveal: null,
+    boostRemainingMs: 0,
+  }
+}
+
+function pickShopDiscount(seed: number): ShopDiscount {
+  const rng = mulberry32((seed ^ 0x9e3779b9) >>> 0)
+  const index = Math.min(SHOP_ITEMS.length - 1, Math.floor(rng() * SHOP_ITEMS.length))
+  return {
+    itemId: SHOP_ITEMS[index].id,
+    usesLeft: gameConfig.shop.discount.maxUses,
   }
 }
 
@@ -109,7 +122,7 @@ function goToNextAfterLevel(
       phase: 'gameOver',
       task: null,
       feedback: null,
-      shownHint: null,
+      boostRemainingMs: 0,
       bestLevel: Math.max(state.bestLevel, completedLevel),
     }
   }
@@ -127,10 +140,11 @@ function goToNextAfterLevel(
       level: completedLevel,
       task: null,
       feedback: null,
-      shownHint: null,
       hintUsedOnTask: false,
       shopOffer,
+      shopDiscount: pickShopDiscount(seed),
       stickerReveal: null,
+      boostRemainingMs: 0,
     }
   }
 
@@ -142,7 +156,6 @@ function goToNextAfterLevel(
     level: nextLevel,
     task,
     feedback: null,
-    shownHint: null,
     hintUsedOnTask: false,
     ...rememberTask(state, task),
   }
@@ -177,9 +190,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.phase !== 'playing' || !state.task) return state
       const correct = answersMatch(state.task.answer, action.value)
       if (correct) {
-        const earned = state.hintUsedOnTask
+        const base = state.hintUsedOnTask
           ? applyHintPenalty(state.task.reward)
           : state.task.reward
+        const boosted = state.boostRemainingMs > 0
+        const earned = boosted ? base * gameConfig.boost.multiplier : base
         return {
           ...state,
           phase: 'feedback',
@@ -189,6 +204,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             givenAnswer: action.value,
             earnedCoins: earned,
             gameOver: false,
+            boosted,
           },
           stats: {
             ...state.stats,
@@ -208,6 +224,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           givenAnswer: action.value,
           earnedCoins: 0,
           gameOver: hearts <= 0,
+          boosted: false,
         },
         stats: {
           ...state.stats,
@@ -225,7 +242,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           phase: 'gameOver',
           task: null,
           feedback: null,
-          shownHint: null,
+          boostRemainingMs: 0,
           bestLevel: Math.max(state.bestLevel, completedLevel),
         }
       }
@@ -237,16 +254,16 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'USE_HINT': {
-      if (state.phase !== 'playing' || !state.task || state.hintUsedOnTask) {
-        return state
-      }
+      if (state.phase !== 'playing' || !state.task) return state
+      const simplified = simplifyTask(state.task, mulberry32(action.seed))
+      if (!simplified) return state
       const nextInventory = consumeItem(state.inventory, 'hint')
       if (!nextInventory) return state
       return {
         ...state,
         inventory: nextInventory,
+        task: simplified,
         hintUsedOnTask: true,
-        shownHint: state.task.hint,
       }
     }
 
@@ -272,12 +289,39 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
     }
 
-    case 'BUY': {
-      if (state.phase !== 'shop') return state
-      const price = gameConfig.shop.prices[action.itemId]
-      if (state.coins < price) return state
+    case 'USE_BOOST': {
+      if (state.phase !== 'playing' || !state.task) return state
+      if (state.boostRemainingMs > 0) return state
+      const nextInventory = consumeItem(state.inventory, 'boost')
+      if (!nextInventory) return state
       return {
         ...state,
+        inventory: nextInventory,
+        boostRemainingMs: gameConfig.boost.durationMs,
+      }
+    }
+
+    case 'TICK': {
+      if (state.phase !== 'playing' || state.boostRemainingMs <= 0) return state
+      if (action.deltaMs <= 0) return state
+      return {
+        ...state,
+        boostRemainingMs: Math.max(0, state.boostRemainingMs - action.deltaMs),
+      }
+    }
+
+    case 'BUY': {
+      if (state.phase !== 'shop') return state
+      const price = getItemPrice(state, action.itemId)
+      if (state.coins < price) return state
+      const discounted = isItemDiscounted(state, action.itemId)
+      const shopDiscount =
+        discounted && state.shopDiscount
+          ? { ...state.shopDiscount, usesLeft: state.shopDiscount.usesLeft - 1 }
+          : state.shopDiscount
+      return {
+        ...state,
+        shopDiscount,
         coins: state.coins - price,
         inventory: addItem(state.inventory, action.itemId, 1),
       }
@@ -332,9 +376,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         level: nextLevel,
         task,
         feedback: null,
-        shownHint: null,
         hintUsedOnTask: false,
         shopOffer: [],
+        shopDiscount: null,
         stickerReveal: null,
         ...rememberTask(state, task),
       }
@@ -356,8 +400,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         inventory: cp.inventory,
         task: cp.task,
         hintUsedOnTask: cp.hintUsedOnTask,
-        shownHint: cp.shownHint,
         shopOffer: cp.shopOffer,
+        shopDiscount: cp.shopDiscount ?? null,
         stickerReveal: cp.stickerReveal,
         stats: cp.stats,
         recentFingerprints: cp.recentFingerprints,

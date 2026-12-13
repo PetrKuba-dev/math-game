@@ -2,16 +2,21 @@ import type { ComparisonSign } from '../../game/engine/gameTypes'
 import { Button } from '../ui/Button'
 
 interface ComparisonButtonsProps {
+  options?: ComparisonSign[]
   disabled?: boolean
   onSelect: (value: ComparisonSign) => void
 }
 
-const OPTIONS: ComparisonSign[] = ['<', '=', '>']
+const DEFAULT_OPTIONS: ComparisonSign[] = ['<', '=', '>']
 
-export function ComparisonButtons({ disabled, onSelect }: ComparisonButtonsProps) {
+export function ComparisonButtons({
+  options = DEFAULT_OPTIONS,
+  disabled,
+  onSelect,
+}: ComparisonButtonsProps) {
   return (
-    <div className="flex items-center justify-center gap-3 sm:gap-4">
-      {OPTIONS.map((option) => (
+    <div className="font-mono flex items-center justify-center gap-3 sm:gap-4">
+      {options.map((option) => (
         <Button
           key={option}
           size="lg"

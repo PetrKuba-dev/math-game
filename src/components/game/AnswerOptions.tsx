@@ -8,7 +8,7 @@ interface AnswerOptionsProps {
 
 export function AnswerOptions({ choices, disabled, onSelect }: AnswerOptionsProps) {
   return (
-    <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-3">
+    <div className="font-mono mx-auto grid w-full max-w-md grid-cols-2 gap-3">
       {choices.map((choice, index) => (
         <Button
           key={`${choice}-${index}`}

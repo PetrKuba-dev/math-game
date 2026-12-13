@@ -5,7 +5,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   {
     id: 'hint',
     name: 'Nápověda',
-    description: 'Pomůže s aktuálním příkladem',
+    description: 'Zjednoduší odpovídání (kalkulátor → 4 → 2 možnosti)',
     price: gameConfig.shop.prices.hint,
     icon: '💡',
   },
@@ -15,6 +15,13 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Přeskočí úkol bez ztráty života',
     price: gameConfig.shop.prices.skip,
     icon: '⏭️',
+  },
+  {
+    id: 'boost',
+    name: 'Zlatý boost',
+    description: 'Dvojnásobná odměna po dobu 30 s',
+    price: gameConfig.shop.prices.boost,
+    icon: '⏱️',
   },
   {
     id: 'potion',

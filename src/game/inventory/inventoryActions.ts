@@ -1,7 +1,7 @@
 import type { Inventory, InventoryItemId } from '../engine/gameTypes'
 
 export function createEmptyInventory(): Inventory {
-  return { hint: 0, skip: 0, potion: 0 }
+  return { hint: 0, skip: 0, potion: 0, boost: 0 }
 }
 
 export function addItem(inventory: Inventory, id: InventoryItemId, amount = 1): Inventory {

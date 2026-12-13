@@ -16,35 +16,48 @@ export const gameConfig = {
   },
   shop: {
     prices: {
-      hint: 5,
+      hint: 4,
       skip: 8,
-      potion: 12,
+      boost: 10,
+      potion: 16,
     } as const,
     everyLevels: 10,
+    discount: {
+      /** Multiplier applied to the price of the discounted item. */
+      multiplier: 0.5,
+      /** How many times the discount can be used per shop visit. */
+      maxUses: 3,
+    },
+  },
+  boost: {
+    durationMs: 30000,
+    multiplier: 2,
+    tickMs: 100,
   },
   difficulty: {
-    span: 60,
-    exp: 1.4,
+    span: 100,
+    exp: 1.2,
   },
   thresholds: {
-    carryOver: 5,
-    missingNumber: 7,
-    multiplyDivide: 15,
-    comparison: 20,
-    multiStep: 36,
+    carryOver: 10,
+    missingNumber: 15,
+    multiplyDivide: 20,
+    comparison: 30,
+    multiStep: 40,
+    multiStepHard: 80,
   },
   numberRange: {
     startMax: 10,
     earlyMax: 20,
     midDifficulty: 55,
-    midMax: 100,
+    midMax: 1000,
     lateGrowthPerPoint: 1.5,
   },
   jitter: {
     easierChance: 0.15,
     harderChance: 0.1,
-    easierDelta: 8,
-    harderDelta: 6,
+    easierDelta: 6,
+    harderDelta: 5,
     smallDelta: 3,
   },
   history: {

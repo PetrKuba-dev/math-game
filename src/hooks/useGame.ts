@@ -3,6 +3,12 @@ import { gameConfig } from '../config/gameConfig'
 import type { GameAction } from '../game/engine/gameActions'
 import { createInitialState, gameReducer } from '../game/engine/gameReducer'
 import type { ComparisonSign, InventoryItemId } from '../game/engine/gameTypes'
+import {
+  canUseBoost,
+  canUseHint,
+  canUsePotion,
+  canUseSkip,
+} from '../game/engine/selectors'
 import { getSticker } from '../game/stickers/stickerCatalog'
 import {
   clearRunCheckpoint,
@@ -26,7 +32,8 @@ function nextSeed(): number {
   return Math.floor(Math.random() * 1e9) + 1
 }
 
-export function useGame() {
+export function useGame(options: { paused?: boolean } = {}) {
+  const paused = options.paused ?? false
   const [state, dispatch] = useReducer(
     gameReducer,
     undefined,
@@ -42,6 +49,7 @@ export function useGame() {
   const stateRef = useRef(state)
   stateRef.current = state
   const lastSavedKey = useRef('')
+  const boostTickAt = useRef<number | null>(null)
   const [savedLevel, setSavedLevel] = useState<number | null>(
     () => loadRunCheckpoint()?.level ?? null,
   )
@@ -89,6 +97,42 @@ export function useGame() {
       }
     }
   }, [])
+
+  useEffect(() => {
+    const active =
+      !paused && state.phase === 'playing' && state.boostRemainingMs > 0
+    if (!active) {
+      boostTickAt.current = null
+      return
+    }
+
+    boostTickAt.current = performance.now()
+    const id = window.setInterval(() => {
+      const now = performance.now()
+      const last = boostTickAt.current ?? now
+      boostTickAt.current = now
+      const deltaMs = Math.max(0, Math.round(now - last))
+      if (deltaMs > 0) dispatch({ type: 'TICK', deltaMs })
+    }, gameConfig.boost.tickMs)
+
+    return () => {
+      window.clearInterval(id)
+      boostTickAt.current = null
+    }
+  }, [paused, state.phase, state.boostRemainingMs > 0])
+
+  // Sound when the boost runs out on its own.
+  const prevBoostMs = useRef(state.boostRemainingMs)
+  useEffect(() => {
+    if (
+      prevBoostMs.current > 0 &&
+      state.boostRemainingMs === 0 &&
+      state.phase === 'playing'
+    ) {
+      playSound('boostEnd')
+    }
+    prevBoostMs.current = state.boostRemainingMs
+  }, [state.boostRemainingMs, state.phase])
 
   const safeDispatch = useCallback((action: GameAction) => {
     unlockAudio()
@@ -172,18 +216,27 @@ export function useGame() {
   )
 
   const useHint = useCallback(() => {
-    safeDispatch({ type: 'USE_HINT' })
-    playSound('item')
+    const ok = canUseHint(stateRef.current)
+    safeDispatch({ type: 'USE_HINT', seed: nextSeed() })
+    if (ok) playSound('hint')
   }, [safeDispatch])
 
   const useSkip = useCallback(() => {
+    const ok = canUseSkip(stateRef.current)
     safeDispatch({ type: 'USE_SKIP', seed: nextSeed() })
-    playSound('item')
+    if (ok) playSound('skip')
   }, [safeDispatch])
 
   const usePotion = useCallback(() => {
+    const ok = canUsePotion(stateRef.current)
     safeDispatch({ type: 'USE_POTION' })
-    playSound('item')
+    if (ok) playSound('potion')
+  }, [safeDispatch])
+
+  const useBoost = useCallback(() => {
+    const ok = canUseBoost(stateRef.current)
+    safeDispatch({ type: 'USE_BOOST' })
+    if (ok) playSound('boost')
   }, [safeDispatch])
 
   const buyItem = useCallback(
@@ -205,7 +258,6 @@ export function useGame() {
       if (state.coins < sticker.price) return
       safeDispatch({ type: 'BUY_STICKER', stickerId })
       playSound('buy')
-      playSound('sticker')
     },
     [
       safeDispatch,
@@ -264,6 +316,7 @@ export function useGame() {
     useHint,
     useSkip,
     usePotion,
+    useBoost,
     buyItem,
     buySticker,
     dismissStickerReveal,

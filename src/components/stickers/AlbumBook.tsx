@@ -220,7 +220,7 @@ function EmptyPage({ side }: { side: 'left' | 'right' }) {
   return (
     <div
       className={[
-        'album-paper h-full min-h-[calc(var(--page-w)*1.4)] w-(--page-w)',
+        'album-paper h-full min-h-[calc(var(--page-w)*1)] w-(--page-w)',
         side === 'left' ? 'album-paper-left' : 'album-paper-right',
       ].join(' ')}
     />

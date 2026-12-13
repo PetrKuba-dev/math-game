@@ -36,10 +36,10 @@ export function EditionTabs({
             title={edition.name}
             onClick={() => onSelect(page)}
             className={[
-              'relative flex min-h-8 flex-1 items-center justify-center rounded-r-lg text-base shadow-md transition-all duration-200 sm:text-lg',
+              'cursor-pointer relative flex min-h-8 flex-1 items-center justify-center rounded-r-lg text-base shadow-md transition-all duration-200 sm:text-lg',
               active
                 ? 'w-11 brightness-110 sm:w-12'
-                : 'w-8 brightness-75 hover:w-10 hover:brightness-95 sm:w-9',
+                : 'w-8 brightness-75 hover:w-10 hover:brightness-95 sm:w-10',
             ].join(' ')}
             style={{
               background: `linear-gradient(90deg, ${edition.color} 0%, ${edition.color} 60%, ${edition.accent} 140%)`,
@@ -48,7 +48,7 @@ export function EditionTabs({
                 : undefined,
             }}
           >
-            <span aria-hidden className="drop-shadow">
+            <span aria-hidden className="drop-shadow text-2xl">
               {edition.icon}
             </span>
             {(preferred || complete) && (

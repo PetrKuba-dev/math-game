@@ -16,7 +16,7 @@ export function PinnedSticker({ stickerId }: PinnedStickerProps) {
       key={sticker.id}
       initial={{ scale: 0.6, opacity: 0, rotate: -8 }}
       animate={{ scale: 1, opacity: 1, rotate: 6 }}
-      className="pointer-events-none absolute -right-2 -top-3 z-99 size-20 sm:size-24 lg:size-28"
+      className="pointer-events-none absolute -right-5 -top-12 z-10 size-30 sm:size-40 lg:size-50"
       aria-hidden
     >
       <StickerImage
@@ -24,12 +24,12 @@ export function PinnedSticker({ stickerId }: PinnedStickerProps) {
         alt={sticker.name}
         className="size-full drop-shadow-lg"
       />
-    <span
+    {/* <span
       className="pointer-events-none absolute -right-[8%] -top-[8%] text-[20px] sm:text-[28px] drop-shadow"
       aria-hidden
     >
       📌
-    </span>
+    </span> */}
     </motion.div>
   )
 }

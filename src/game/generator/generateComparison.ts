@@ -1,4 +1,4 @@
-import type { MathTask } from '../engine/gameTypes'
+import type { MathTask, Operation } from '../engine/gameTypes'
 import type { Rng } from '../random'
 import { chance } from '../random'
 import { classifyAndReward, crossesTenBoundary } from './classify'
@@ -11,20 +11,65 @@ import {
   pickOperation,
 } from './ops'
 
+function isSameExpression(
+  x: { op: Operation; a: number; b: number },
+  y: { op: Operation; a: number; b: number },
+): boolean {
+  if (x.op !== y.op) return false
+  if (x.a === y.a && x.b === y.b) return true
+  const commutative = x.op === '+' || x.op === '*'
+  return commutative && x.a === y.b && x.b === y.a
+}
+
 export function generateComparison(
   difficulty: number,
   maxNumber: number,
   rng: Rng,
 ): MathTask {
-  const leftOp = pickOperation(difficulty, rng)
-  const rightOp = pickOperation(difficulty, rng)
-  const left = generateOperands(leftOp, maxNumber, difficulty, rng)
-  let right = generateOperands(rightOp, maxNumber, difficulty, rng)
-
-  // Occasionally force equality for variety
-  if (chance(rng, 0.2)) {
-    right = { ...left }
+  type Side = { op: Operation; a: number; b: number; result: number }
+  const makeSide = (): Side => {
+    const op = pickOperation(difficulty, rng)
+    return { op, ...generateOperands(op, maxNumber, difficulty, rng) }
   }
+
+  // Higher difficulty -> results must be closer together.
+  const t = Math.min(Math.max(difficulty, 0) / 60, 1)
+  const maxRatio = 0.7 - 0.6 * t // 0.7 (easy) .. 0.1 (hard)
+  const wantEqual = chance(rng, 0.2)
+
+  let leftSide = makeSide()
+  let rightSide = makeSide()
+  let found = false
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    leftSide = makeSide()
+    rightSide = makeSide()
+    if (isSameExpression(leftSide, rightSide)) continue
+    const diff = Math.abs(leftSide.result - rightSide.result)
+    if (wantEqual) {
+      if (diff !== 0) continue
+    } else {
+      const maxDiff = Math.max(
+        1,
+        Math.round(Math.max(leftSide.result, rightSide.result) * maxRatio),
+      )
+      if (diff > maxDiff) continue
+    }
+    found = true
+    break
+  }
+  if (!found) {
+    // Fallback: guarantee different expressions at least
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      leftSide = makeSide()
+      rightSide = makeSide()
+      if (!isSameExpression(leftSide, rightSide)) break
+    }
+  }
+
+  const leftOp = leftSide.op
+  const rightOp = rightSide.op
+  const left = leftSide
+  const right = rightSide
 
   const answer = compareValues(left.result, right.result)
   const leftSymbol = formatOp(leftOp)

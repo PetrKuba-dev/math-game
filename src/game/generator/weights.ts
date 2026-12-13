@@ -105,10 +105,10 @@ export function getOperationWeights(
 
 /** Váha poolu preferované edice při výběru jedné samolepky do nabídky obchodu. */
 const PREFERRED_EDITION_OFFER_CURVE: WeightPoint[] = [
-  { at: 0, weight: 6 },
-  { at: 25, weight: 8 },
-  { at: 50, weight: 10 },
-  { at: 100, weight: 15 },
+  { at: 0, weight: 200 },
+  { at: 25, weight: 400 },
+  { at: 50, weight: 600 },
+  { at: 100, weight: 800 },
 ]
 
 const OFFER_OTHER_EDITION_WEIGHT = 10

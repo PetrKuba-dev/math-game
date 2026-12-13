@@ -25,6 +25,9 @@ export function FeedbackOverlay({ feedback }: FeedbackOverlayProps) {
         {feedback.correct ? (
           <div className="mt-2 text-lg text-arcade-yellow sm:text-xl">
             +{feedback.earnedCoins} 🪙
+            {feedback.boosted ? (
+              <span className="ml-1 font-extrabold text-arcade-orange">2x</span>
+            ) : null}
           </div>
         ) : (
           <div className="mt-2 text-base sm:text-lg">

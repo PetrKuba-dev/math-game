@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'success'
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'success' | 'dark'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode
   variant?: Variant
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
 }
 
 const variants: Record<Variant, string> = {
@@ -16,9 +16,11 @@ const variants: Record<Variant, string> = {
   danger: 'bg-arcade-red hover:bg-rose-400 text-white',
   ghost: 'bg-white/10 hover:bg-white/20 text-white',
   success: 'bg-arcade-green hover:bg-emerald-400 text-slate-900',
+  dark: 'bg-arcade-bg/60 hover:bg-arcade-bg/70 text-white',
 }
 
 const sizes = {
+  xs: 'px-2 py-1 text-sm rounded-xl',
   sm: 'px-3 py-2 text-sm rounded-xl',
   md: 'px-5 py-3 text-base rounded-2xl',
   lg: 'px-8 py-4 text-xl rounded-3xl',
@@ -37,7 +39,7 @@ export function Button({
       type="button"
       disabled={disabled}
       className={[
-        'font-semibold transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none',
+        'cursor-pointer font-semibold transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none',
         variants[variant],
         sizes[size],
         className,

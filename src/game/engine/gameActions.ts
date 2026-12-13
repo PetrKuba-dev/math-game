@@ -10,9 +10,11 @@ export type GameAction =
   | { type: 'START'; seed: number }
   | { type: 'ANSWER'; value: number | ComparisonSign | string }
   | { type: 'ADVANCE'; seed: number }
-  | { type: 'USE_HINT' }
+  | { type: 'USE_HINT'; seed: number }
   | { type: 'USE_SKIP'; seed: number }
   | { type: 'USE_POTION' }
+  | { type: 'USE_BOOST' }
+  | { type: 'TICK'; deltaMs: number }
   | { type: 'BUY'; itemId: InventoryItemId }
   | { type: 'BUY_STICKER'; stickerId: string }
   | { type: 'DISMISS_STICKER_REVEAL' }

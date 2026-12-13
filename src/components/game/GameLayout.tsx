@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { motion, useAnimationControls } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
 import type { ComparisonSign, GameState, InventoryItemId } from '../../game/engine/gameTypes'
 import { getTotalProgress } from '../../game/stickers/collection'
 import { AlbumButton } from '../stickers/AlbumButton'
 import { PinnedSticker } from '../stickers/PinnedSticker'
 import { ExitGameButton } from '../ui/ExitGameButton'
 import { SoundToggle } from '../ui/SoundToggle'
+import { BoostBar } from './BoostBar'
 import { CoinsDisplay } from './CoinsDisplay'
 import { FeedbackOverlay } from './FeedbackOverlay'
 import { HeartsDisplay } from './HeartsDisplay'
@@ -39,10 +41,28 @@ export function GameLayout({
     if (state.phase === 'feedback') setInventoryOpen(false)
   }, [state.phase])
 
+  // Subtle screen shake when a heart is lost.
+  const shake = useAnimationControls()
+  const prevHearts = useRef(state.hearts)
+  useEffect(() => {
+    if (state.hearts < prevHearts.current) {
+      void shake.start({
+        x: [0, -7, 6, -4, 2, 0],
+        transition: { duration: 0.35, ease: 'easeOut' },
+      })
+    }
+    prevHearts.current = state.hearts
+  }, [state.hearts, shake])
+
   if (!state.task && state.phase === 'playing') return null
 
+  const boostActive = state.boostRemainingMs > 0
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-3 p-4 pb-24 sm:gap-4 sm:p-6 lg:pb-6">
+    <motion.div
+      animate={shake}
+      className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 p-4 pb-24 sm:gap-4 sm:p-6 lg:pb-6"
+    >
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-arcade-yellow sm:text-2xl">
           Math Survival
@@ -65,13 +85,17 @@ export function GameLayout({
       </div>
 
       <div className="grid min-h-0 flex-1   grid-cols-1 gap-4 lg:grid-cols-[1fr_14rem]">
-        <section className="relative flex min-h-0 flex-col justify-between rounded-3xl bg-white/10 p-4 glow-soft sm:min-h-[28rem] sm:p-5">
+        <section
+          className={[
+            'relative flex min-h-0 flex-col justify-between rounded-3xl bg-white/10 p-4 pb-8 sm:min-h-[28rem] sm:p-5 sm:pb-9',
+            boostActive ? 'glow-boost' : 'glow-soft',
+          ].join(' ')}
+        >
           <PinnedSticker stickerId={state.collection.pinnedStickerId} />
           {state.task && (
             <MathTask
               task={state.task}
               level={state.level}
-              hint={state.shownHint}
               disabled={state.phase !== 'playing' || albumOpen}
               onAnswer={onAnswer}
             />
@@ -79,6 +103,7 @@ export function GameLayout({
           {state.phase === 'feedback' && state.feedback && (
             <FeedbackOverlay feedback={state.feedback} />
           )}
+          <BoostBar remainingMs={state.boostRemainingMs} />
         </section>
 
         <InventoryPanel state={state} onUse={onUseItem} />
@@ -95,6 +120,6 @@ export function GameLayout({
         onOpenChange={setInventoryOpen}
         onUse={onUseItem}
       />
-    </div>
+    </motion.div>
   )
 }

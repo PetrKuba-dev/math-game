@@ -30,6 +30,7 @@ export interface MathTask {
   answer: number | ComparisonSign
   answerMode: AnswerMode
   choices?: number[]
+  signChoices?: ComparisonSign[]
   reward: number
   operands: number[]
   operation?: Operation
@@ -41,6 +42,7 @@ export interface Inventory {
   hint: number
   skip: number
   potion: number
+  boost: number
 }
 
 export type InventoryItemId = keyof Inventory
@@ -56,6 +58,7 @@ export interface FeedbackState {
   givenAnswer: number | ComparisonSign | string
   earnedCoins: number
   gameOver: boolean
+  boosted: boolean
 }
 
 export interface GameState {
@@ -66,7 +69,6 @@ export interface GameState {
   inventory: Inventory
   task: MathTask | null
   hintUsedOnTask: boolean
-  shownHint: string | null
   feedback: FeedbackState | null
   stats: PlayerStats
   bestLevel: number
@@ -77,6 +79,13 @@ export interface GameState {
   collection: CollectionState
   shopOffer: string[]
   stickerReveal: StickerReveal | null
+  boostRemainingMs: number
+  shopDiscount: ShopDiscount | null
+}
+
+export interface ShopDiscount {
+  itemId: InventoryItemId
+  usesLeft: number
 }
 
 export interface RunCheckpoint {
@@ -87,8 +96,8 @@ export interface RunCheckpoint {
   inventory: Inventory
   task: MathTask | null
   hintUsedOnTask: boolean
-  shownHint: string | null
   shopOffer: string[]
+  shopDiscount?: ShopDiscount | null
   stickerReveal: StickerReveal | null
   stats: PlayerStats
   recentFingerprints: string[]
@@ -104,13 +113,17 @@ export interface ShopItem {
   icon: string
 }
 
+export type StickerRating = 1 | 2 | 3
+
 export interface Sticker {
   id: string
   editionId: string
   name: string
   image: string
   price: number
+  rating: StickerRating
   unlockAtLevel: number
+  scale: number
 }
 
 export interface StickerEdition {

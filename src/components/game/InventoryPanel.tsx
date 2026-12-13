@@ -1,7 +1,7 @@
-import { motion } from 'framer-motion'
 import type { GameState, InventoryItemId } from '../../game/engine/gameTypes'
 import { canUseItem } from '../../game/engine/selectors'
-import { Button } from '../ui/Button'
+import { ShopPlank } from '../shop/ShopShelf'
+import { InventoryItemButton } from './InventoryItemButton'
 import { INVENTORY_ITEMS } from './inventoryItems'
 
 interface InventoryPanelProps {
@@ -9,41 +9,40 @@ interface InventoryPanelProps {
   onUse: (id: InventoryItemId) => void
 }
 
+const ROWS = [INVENTORY_ITEMS.slice(0, 2), INVENTORY_ITEMS.slice(2, 4)]
+
 export function InventoryPanel({ state, onUse }: InventoryPanelProps) {
   return (
-    <aside className="hidden w-full flex-col gap-3 rounded-3xl bg-black/25 p-4 glow-soft lg:flex lg:w-56">
-      <h2 className="text-center text-lg font-bold text-arcade-cyan">Inventář</h2>
-      {INVENTORY_ITEMS.map((item) => {
-        const count = state.inventory[item.id]
-        const usable = canUseItem(state, item.id)
-        return (
-          <motion.div
-            key={item.id}
-            layout
-            className={[
-              'rounded-2xl border border-white/10 bg-white/5 p-3',
-              count === 0 ? 'opacity-50' : '',
-            ].join(' ')}
+    <aside className="hidden w-full self-start lg:block lg:w-56">
+      <section className="shop-shelf-unit">
+        <div className="mb-3 flex justify-center">
+          <h2
+            className="shop-sign px-4 py-1.5 text-xl font-bold"
+            aria-label="Inventář"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-2xl">{item.icon}</div>
-                <div className="text-sm font-semibold">{item.name}</div>
+            🎒Inventář
+          </h2>
+        </div>
+        <div className="shop-shelf-back overflow-hidden px-2 pt-4">
+          {ROWS.map((row, index) => (
+            <div key={index} className="flex flex-col">
+              <div className="grid grid-cols-2 gap-2 px-1 pb-3">
+                {row.map((item) => (
+                  <InventoryItemButton
+                    key={item.id}
+                    item={item}
+                    count={state.inventory[item.id]}
+                    usable={canUseItem(state, item.id)}
+                    onUse={onUse}
+                  />
+                ))}
               </div>
-              <div className="text-xl font-bold text-arcade-yellow">×{count}</div>
+              <ShopPlank />
+              <div className="h-3" />
             </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="mt-2 w-full"
-              disabled={!usable}
-              onClick={() => onUse(item.id)}
-            >
-              Použít
-            </Button>
-          </motion.div>
-        )
-      })}
+          ))}
+        </div>
+      </section>
     </aside>
   )
 }

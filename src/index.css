@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fredoka", system-ui, sans-serif;
+  --font-display: "DynaPuff", system-ui, sans-serif;
+  --font-mono: "Fredoka", system-ui, sans-serif;
   --color-arcade-bg: #1a0b3c;
+  --color-arcade-bg-paper: #f8edd3;
   --color-arcade-purple: #6c3ce1;
   --color-arcade-pink: #ff4d9e;
   --color-arcade-cyan: #2de2e6;
@@ -39,6 +41,30 @@ body {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
+.glow-boost {
+  box-shadow:
+    0 0 0 2px rgba(255, 209, 102, 0.55),
+    0 10px 32px rgba(255, 209, 102, 0.35),
+    0 8px 28px rgba(0, 0, 0, 0.35);
+  animation: boost-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes boost-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(255, 209, 102, 0.45),
+      0 10px 28px rgba(255, 209, 102, 0.28),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(255, 209, 102, 0.7),
+      0 12px 36px rgba(255, 209, 102, 0.5),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+}
+
 @keyframes float-soft {
   0%,
   100% {
@@ -53,8 +79,34 @@ body {
   animation: float-soft 3.2s ease-in-out infinite;
 }
 
+/* ---- Hearts edge pulse ---- */
+
+.edge-pulse-damage {
+  background: radial-gradient(
+    ellipse farthest-corner at center,
+    rgba(239, 71, 111, 0) 50%,
+    rgba(239, 71, 111, 0.35) 78%,
+    rgba(239, 71, 111, 0.85) 100%
+  );
+  box-shadow: inset 0 0 40px 6px rgba(239, 71, 111, 0.7);
+}
+
+.edge-pulse-heal {
+  background: radial-gradient(
+    ellipse farthest-corner at center,
+    rgba(6, 214, 160, 0) 50%,
+    rgba(6, 214, 160, 0.3) 78%,
+    rgba(6, 214, 160, 0.8) 100%
+  );
+  box-shadow: inset 0 0 40px 6px rgba(6, 214, 160, 0.65);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .float-soft {
+    animation: none;
+  }
+
+  .glow-boost {
     animation: none;
   }
 }
@@ -120,12 +172,6 @@ body {
   );
 }
 
-.album-slot {
-  background: rgba(140, 100, 40, 0.08);
-  border: 2px dashed rgba(120, 85, 35, 0.3);
-  box-shadow: inset 0 2px 6px rgba(90, 60, 20, 0.15);
-}
-
 .album-sticker-shadow {
   filter: drop-shadow(0 3px 3px rgba(60, 35, 10, 0.35));
 }
@@ -133,4 +179,118 @@ body {
 .album-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+.sticker-pinned {
+  --color-sticker-pinned: var(--color-arcade-pink);
+  filter:
+  drop-shadow(1px 0 0 var(--color-sticker-pinned))
+  drop-shadow(-1px 0 0 var(--color-sticker-pinned))
+  drop-shadow(0 1px 0 var(--color-sticker-pinned))
+  drop-shadow(0 -1px 0 var(--color-sticker-pinned))
+  drop-shadow(1px 1px 0 var(--color-sticker-pinned))
+  drop-shadow(-1px -1px 0 var(--color-sticker-pinned))
+  drop-shadow(1px -1px 0 var(--color-sticker-pinned))
+  drop-shadow(-1px 1px 0 var(--color-sticker-pinned));
+}
+
+.sticker-silhouette {
+  background: radial-gradient(
+    circle,
+    rgb(26, 17, 12, 0.6) 0%,
+    rgba(26, 17, 12, 0.1) 35%,
+    rgba(255, 255, 255, 0) 65%
+  );
+
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* ---- Shop room ---- */
+
+.shop-room {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.35) 0,
+      rgba(0, 0, 0, 0.35) 2px,
+      transparent 2px,
+      transparent 56px
+    ),
+    linear-gradient(180deg, #e9e5de 0%, #e9e0cb 55%, #29110b 100%);
+  position: relative;
+}
+
+.shop-room::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 18%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.18) 0,
+      rgba(0, 0, 0, 0.18) 2px,
+      transparent 2px,
+      transparent 20px
+    ),
+    linear-gradient(180deg, #5a3416 0%, #3b210c 100%);
+  box-shadow: inset 0 6px 10px -4px rgba(0, 0, 0, 0.25);
+  z-index: 0;
+}
+/* 
+.shop-room > * {
+  position: relative;
+  z-index: 1;
+} */
+
+.shop-shelf-unit {
+  border-radius: 14px;
+  padding: 10px;
+  background: linear-gradient(160deg, #7a4a22 0%, #5a3416 100%);
+  box-shadow:
+    0 18px 30px -12px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 2px rgba(255, 209, 102, 0.25);
+}
+
+.shop-shelf-back {
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0,
+      rgba(255, 255, 255, 0.04) 2px,
+      transparent 2px,
+      transparent 40px
+    ),
+    linear-gradient(180deg, #24104f 0%, #170a38 100%);
+  box-shadow: inset 0 10px 22px rgba(0, 0, 0, 0.6);
+}
+
+.shop-plank {
+  height: 14px;
+  background: linear-gradient(180deg, #a9703a 0%, #7a4a22 45%, #55300f 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 170, 0.45),
+    0 8px 10px -2px rgba(0, 0, 0, 0.6);
+}
+
+.shop-discount-tag {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-radius: 6px;
+  border: 2px dashed rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 3px 0 #7f1d1d,
+    0 6px 10px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+.shop-sign {
+  background: linear-gradient(180deg, #fbf4e2 0%, #f2e1bb 100%);
+  color: #5b4636;
+  border-radius: 10px;
+  box-shadow:
+    0 3px 0 #c9b385,
+    0 6px 10px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px rgba(255, 209, 102, 0.55);
 }

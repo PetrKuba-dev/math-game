@@ -1,8 +1,9 @@
 interface StickerImageProps {
   src: string
-  alt: string
+  alt?: string
   silhouette?: boolean
   className?: string
+  style?: React.CSSProperties
 }
 
 export function StickerImage({
@@ -10,6 +11,7 @@ export function StickerImage({
   alt,
   silhouette = false,
   className = '',
+  style = {},
 }: StickerImageProps) {
   return (
     <img
@@ -22,6 +24,7 @@ export function StickerImage({
         silhouette ? 'brightness-0 opacity-25' : '',
         className,
       ].join(' ')}
+      style={style}
     />
   )
 }

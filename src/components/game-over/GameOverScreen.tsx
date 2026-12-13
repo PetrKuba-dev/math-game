@@ -22,7 +22,7 @@ export function GameOverScreen({
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center sm:p-6">
-      <div className="absolute right-4 top-4 flex items-center gap-2">
+      <div className="absolute right-4 sm:right-6 top-4 sm:top-6 flex items-center gap-2">
         <AlbumButton
           owned={progress.owned}
           total={progress.total}

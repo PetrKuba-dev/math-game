@@ -81,13 +81,23 @@ export function generateSubtraction(
   return { a, b, result: a - b }
 }
 
+const MIN_FACTOR_CAP = 10
+const MAX_FACTOR_CAP = 30
+
+function factorCap(maxNumber: number): number {
+  return Math.max(
+    MIN_FACTOR_CAP,
+    Math.min(MAX_FACTOR_CAP, Math.round(Math.sqrt(maxNumber))),
+  )
+}
+
 export function generateMultiplication(
   maxNumber: number,
   rng: Rng,
 ): { a: number; b: number; result: number } {
-  const factorMax = Math.min(10, Math.max(2, Math.floor(Math.sqrt(maxNumber)) + 2))
-  const a = randInt(rng, 2, factorMax)
-  const bMax = Math.max(2, Math.min(10, Math.floor(maxNumber / a) || 2))
+  const cap = factorCap(maxNumber)
+  const a = randInt(rng, 2, cap)
+  const bMax = Math.max(2, Math.min(cap, Math.floor(maxNumber / a) || 2))
   const b = randInt(rng, 2, bMax)
   return { a, b, result: a * b }
 }
@@ -96,9 +106,9 @@ export function generateDivision(
   maxNumber: number,
   rng: Rng,
 ): { a: number; b: number; result: number } {
-  const divisorMax = Math.min(10, Math.max(2, Math.floor(Math.sqrt(maxNumber)) + 2))
-  const b = randInt(rng, 2, divisorMax)
-  const resultMax = Math.max(2, Math.min(10, Math.floor(maxNumber / b) || 2))
+  const cap = factorCap(maxNumber)
+  const b = randInt(rng, 2, cap)
+  const resultMax = Math.max(2, Math.min(cap, Math.floor(maxNumber / b) || 2))
   const result = randInt(rng, 2, resultMax)
   const a = b * result
   return { a, b, result }

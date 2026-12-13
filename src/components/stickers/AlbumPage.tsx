@@ -74,7 +74,7 @@ export function AlbumPage({
         <header className="flex h-[15cqw] items-start justify-between gap-[2cqw]">
           <div className="min-w-0">
             <h3
-              className="truncate text-[max(15px,6.4cqw)] font-bold leading-tight"
+              className="truncate text-[max(15px,5.2cqw)] font-bold leading-tight"
               style={{ color: edition.color }}
             >
               {edition.name}
@@ -97,9 +97,9 @@ export function AlbumPage({
               aria-pressed={isPreferred}
               onClick={() => onSetPreferred(isPreferred ? null : editionId)}
               className={[
-                'shrink-0 rounded-full px-[2.6cqw] py-[1cqw] text-[max(10px,3.2cqw)] font-semibold transition active:scale-95',
+                'cursor-pointer shrink-0 rounded-full px-[2.6cqw] py-[1cqw] text-[max(10px,3.2cqw)] font-semibold transition active:scale-95',
                 isPreferred
-                  ? 'bg-arcade-cyan text-slate-900 shadow'
+                  ? 'bg-arcade-cyan text-slate-900 shadow border-2 border-arcade-cyan'
                   : 'border-2 bg-white/50 hover:bg-white/80',
               ].join(' ')}
               style={

@@ -32,7 +32,7 @@ export function EditionCompleteCelebration({
 
   return (
     <motion.div
-      className="pointer-events-none fixed inset-0 z-[70] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[150] overflow-hidden"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

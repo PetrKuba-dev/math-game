@@ -2,13 +2,14 @@ import { Button } from './Button'
 
 interface SoundToggleProps {
   enabled: boolean
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'success' | 'dark'
   onToggle: () => void
 }
 
-export function SoundToggle({ enabled, onToggle }: SoundToggleProps) {
+export function SoundToggle({ enabled, variant = 'ghost', onToggle }: SoundToggleProps) {
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       size="sm"
       onClick={onToggle}
       aria-label={enabled ? 'Vypnout zvuk' : 'Zapnout zvuk'}

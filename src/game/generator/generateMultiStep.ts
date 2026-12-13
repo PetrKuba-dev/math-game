@@ -1,6 +1,7 @@
 import type { AnswerMode, MathTask, Operation } from '../engine/gameTypes'
 import type { Rng } from '../random'
-import { pick } from '../random'
+import { gameConfig } from '../../config/gameConfig'
+import { pick, randInt } from '../random'
 import { classifyAndReward, crossesTenBoundary } from './classify'
 import { buildMultiStepHint } from './hints'
 import {
@@ -11,7 +12,10 @@ import {
   makeId,
 } from './ops'
 
-function pickSimpleOp(rng: Rng): Operation {
+function pickMultiStepOp(difficulty: number, rng: Rng): Operation {
+  if (difficulty >= gameConfig.thresholds.multiStepHard) {
+    return pick(rng, ['+', '-', '*', '/'] as const)
+  }
   return pick(rng, ['+', '-'] as const)
 }
 
@@ -22,8 +26,8 @@ export function generateMultiStep(
   rng: Rng,
 ): MathTask {
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const innerOp = pickSimpleOp(rng)
-    const outerOp = pickSimpleOp(rng)
+    const innerOp = pickMultiStepOp(difficulty, rng)
+    const outerOp = pickMultiStepOp(difficulty, rng)
     const inner = generateOperands(
       innerOp,
       Math.max(10, Math.floor(maxNumber * 0.7)),
@@ -39,6 +43,20 @@ export function generateMultiStep(
         Math.min(maxNumber, Math.floor(rng() * Math.min(20, maxNumber)) + 1),
       )
       result = applyOp(inner.result, c, '+')
+    } else if (outerOp === '*') {
+      if (inner.result <= 0) continue
+      c = randInt(rng, 2, Math.max(2, Math.min(10, Math.floor(maxNumber / inner.result) || 2)))
+      result = applyOp(inner.result, c, '*')
+    } else if (outerOp === '/') {
+      // c must be a divisor (>= 2) of inner.result so the result stays an integer
+      if (inner.result < 2) continue
+      const divisors: number[] = []
+      for (let d = 2; d <= Math.min(10, inner.result); d += 1) {
+        if (inner.result % d === 0) divisors.push(d)
+      }
+      if (divisors.length === 0) continue
+      c = pick(rng, divisors)
+      result = applyOp(inner.result, c, '/')
     } else {
       if (inner.result <= 0) continue
       c = Math.max(1, Math.min(inner.result, Math.floor(rng() * Math.min(15, inner.result)) + 1))

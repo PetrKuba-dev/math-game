@@ -144,10 +144,9 @@ describe('run checkpoint', () => {
     level: 10,
     hearts: 3,
     coins: 20,
-    inventory: { hint: 1, skip: 0, potion: 2 },
+    inventory: { hint: 1, skip: 0, potion: 2, boost: 0 },
     task: null,
     hintUsedOnTask: false,
-    shownHint: null,
     shopOffer: [],
     stickerReveal: null,
     stats: { correct: 9, wrong: 2, coinsEarned: 30 },
@@ -173,5 +172,22 @@ describe('run checkpoint', () => {
     expect(loadRunCheckpoint()).toBeNull()
     saveRunCheckpoint({ ...shopCheckpoint, phase: 'playing' })
     expect(loadRunCheckpoint()).toBeNull()
+  })
+
+  it('defaults missing boost in legacy inventory to zero', () => {
+    localStorage.setItem(
+      gameConfig.storageKeys.runCheckpoint,
+      JSON.stringify({
+        ...shopCheckpoint,
+        version: gameConfig.runCheckpointVersion,
+        inventory: { hint: 1, skip: 0, potion: 2 },
+      }),
+    )
+    expect(loadRunCheckpoint()?.inventory).toEqual({
+      hint: 1,
+      skip: 0,
+      potion: 2,
+      boost: 0,
+    })
   })
 })

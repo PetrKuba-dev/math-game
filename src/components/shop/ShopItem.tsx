@@ -1,10 +1,14 @@
 import type { ShopItem as ShopItemModel } from '../../game/engine/gameTypes'
 import { Button } from '../ui/Button'
+import { ShopShelfSlot } from './ShopShelf'
 
 interface ShopItemProps {
   item: ShopItemModel
   owned: number
   canAfford: boolean
+  /** Final price (after discount). */
+  price: number
+  discounted?: boolean
   warning?: string | null
   onBuy: () => void
 }
@@ -13,33 +17,57 @@ export function ShopItemCard({
   item,
   owned,
   canAfford,
+  price,
+  discounted = false,
   warning,
   onBuy,
 }: ShopItemProps) {
   return (
-    <div className="flex flex-col rounded-3xl bg-white/10 p-4 glow-soft sm:p-5">
-      <div className="flex items-start gap-3 sm:flex-col sm:gap-0">
-        <div className="text-3xl sm:text-4xl">{item.icon}</div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-bold sm:mt-2 sm:text-xl">{item.name}</h3>
-          <p className="mt-1 text-sm text-white/70">{item.description}</p>
+    <ShopShelfSlot
+      footer={
+        <Button
+          variant="success"
+          className="min-w-24"
+          disabled={!canAfford}
+          onClick={onBuy}
+        >
+          {discounted ? (
+            <span className="flex items-center gap-2">
+              <span className="text-sm line-through decoration-red-600 decoration-[3px] opacity-80">
+                🪙 {item.price}
+              </span>
+              <span>🪙 {price}</span>
+            </span>
+          ) : (
+            <>🪙 {price}</>
+          )}
+        </Button>
+      }
+    >
+      <h3 className="relative self-start sm:self-center shop-sign px-5 py-2 text-center text-base font-bold leading-tight sm:text-lg">
+        {item.name}
+        {discounted && (
+          <span className="shop-discount-tag absolute -right-10 -top-3 z-10 rotate-12 whitespace-nowrap px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-white sm:text-sm">
+            SLEVA 50%
+          </span>
+        )}
+      </h3>
+      <div className="relative">
+        <div className="text-5xl lg:text-6xl" aria-hidden>
+          {item.icon}
         </div>
-      </div>
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-arcade-yellow font-bold text-lg">🪙 {item.price}</span>
-        <span className="text-sm text-white/70">Máš: {owned}</span>
+        <span
+          aria-label={`Máš: ${owned}`}
+          className="absolute right-0 -bottom-1 flex size-6 items-center justify-center rounded-full bg-arcade-yellow text-sm font-bold text-arcade-bg shadow-md"
+        >
+          {owned}
+        </span>
       </div>
       {warning && (
-        <p className="mt-2 text-sm text-arcade-orange">{warning}</p>
+        <p className="text-center text-sm font-semibold text-arcade-orange">
+          {warning}
+        </p>
       )}
-      <Button
-        className="mt-4 w-full"
-        variant="success"
-        disabled={!canAfford}
-        onClick={onBuy}
-      >
-        Koupit
-      </Button>
-    </div>
+    </ShopShelfSlot>
   )
 }

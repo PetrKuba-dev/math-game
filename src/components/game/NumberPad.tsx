@@ -40,8 +40,8 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
-      <div className="min-h-14 rounded-2xl bg-black/30 px-4 py-3 text-center text-3xl font-bold tracking-widest sm:min-h-16 sm:text-4xl">
+    <div className="font-mono mx-auto flex w-full max-w-xs flex-col gap-3">
+      <div className="min-h-10 rounded-2xl bg-black/30 px-4 py-3 text-center text-xl font-bold tracking-widest sm:min-h-16 sm:text-4xl">
         {value || <span className="text-white/30">?</span>}
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -51,7 +51,7 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
             variant="ghost"
             size="md"
             disabled={disabled}
-            className="min-h-12 bg-white/15 text-2xl"
+            className="min-h-10 bg-white/15 text-2xl"
             onClick={() => append(digit)}
           >
             {digit}
@@ -61,7 +61,7 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
           variant="ghost"
           size="md"
           disabled={disabled}
-          className="min-h-12 bg-white/15 text-xl sm:min-h-14"
+          className="min-h-10 bg-white/15 text-xl sm:min-h-14"
           onClick={() => setValue((prev) => prev.slice(0, -1))}
         >
           ⌫
@@ -70,7 +70,7 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
           variant="ghost"
           size="md"
           disabled={disabled}
-          className="min-h-12 bg-white/15 text-2xl sm:min-h-14"
+          className="min-h-10 bg-white/15 text-2xl sm:min-h-14"
           onClick={() => append('0')}
         >
           0
@@ -79,7 +79,7 @@ export function NumberPad({ disabled, onSubmit }: NumberPadProps) {
           variant="success"
           size="md"
           disabled={disabled || value === ''}
-          className="min-h-12 text-lg sm:min-h-14"
+          className="min-h-10 text-lg sm:min-h-14"
           onClick={submit}
         >
           OK
