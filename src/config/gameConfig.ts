@@ -51,13 +51,13 @@ export const gameConfig = {
     earlyMax: 20,
     midDifficulty: 55,
     midMax: 1000,
-    lateGrowthPerPoint: 1.5,
+    lateGrowthPerPoint: 1.1,
   },
   jitter: {
     easierChance: 0.15,
     harderChance: 0.1,
-    easierDelta: 6,
-    harderDelta: 5,
+    easierDelta: 4,
+    harderDelta: 3,
     smallDelta: 3,
   },
   history: {

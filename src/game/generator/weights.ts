@@ -76,8 +76,8 @@ const OP_CURVES: Record<Operation, WeightPoint[]> = {
   ],
   '/': [
     { at: 0, weight: 0 },
-    { at: gameConfig.thresholds.multiplyDivide, weight: 10 },
-    { at: 50, weight: 15 },
+    { at: gameConfig.thresholds.multiplyDivide, weight: 0 },
+    { at: 50, weight: 10 },
     { at: 75, weight: 20 },
     { at: 100, weight: 25 },
   ],
@@ -105,10 +105,10 @@ export function getOperationWeights(
 
 /** Váha poolu preferované edice při výběru jedné samolepky do nabídky obchodu. */
 const PREFERRED_EDITION_OFFER_CURVE: WeightPoint[] = [
-  { at: 0, weight: 200 },
-  { at: 25, weight: 400 },
-  { at: 50, weight: 600 },
-  { at: 100, weight: 800 },
+  { at: 0, weight: 2 },
+  { at: 25, weight: 4 },
+  { at: 50, weight: 6 },
+  { at: 100, weight: 8 },
 ]
 
 const OFFER_OTHER_EDITION_WEIGHT = 10
