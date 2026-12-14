@@ -50,7 +50,7 @@ export const gameConfig = {
     startMax: 10,
     earlyMax: 20,
     midDifficulty: 55,
-    midMax: 1000,
+    midMax: 200,
     lateGrowthPerPoint: 1.1,
   },
   jitter: {
