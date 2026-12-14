@@ -82,7 +82,7 @@ export function generateSubtraction(
 }
 
 const MIN_FACTOR_CAP = 2
-const MAX_FACTOR_CAP = 10
+const MAX_FACTOR_CAP = 20
 
 function factorCap(maxNumber: number): number {
   return Math.max(

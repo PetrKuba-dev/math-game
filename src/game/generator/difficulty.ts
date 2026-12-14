@@ -6,25 +6,26 @@ export function getDifficulty(level: number): number {
   const safeLevel = Math.max(1, level)
   const { span, exp } = gameConfig.difficulty
   const t = (safeLevel - 1) / span
-  return Math.min(100, 100 * Math.pow(t, exp))
+  return 100 * Math.pow(t, exp)
 }
 
 export function getMaxNumber(difficulty: number): number {
-  const { startMax, earlyMax, midDifficulty, midMax, lateGrowthPerPoint } =
-    gameConfig.numberRange
+  const { points, lateGrowthPerPoint } = gameConfig.numberRange
 
-  if (difficulty < 5) return startMax
-  if (difficulty < 15) {
-    const t = (difficulty - 5) / 10
-    return Math.round(startMax + t * (earlyMax - startMax))
+  const first = points[0]
+  if (difficulty <= first.at) return first.max
+
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1]
+    const next = points[i]
+    if (difficulty < next.at) {
+      const t = (difficulty - prev.at) / (next.at - prev.at)
+      return Math.round(prev.max + t * (next.max - prev.max))
+    }
   }
-  if (difficulty < midDifficulty) {
-    const t = (difficulty - 15) / (midDifficulty - 15)
-    return Math.round(earlyMax + t * (midMax - earlyMax))
-  }
-  return Math.round(
-    midMax + (difficulty - midDifficulty) * lateGrowthPerPoint,
-  )
+
+  const last = points[points.length - 1]
+  return Math.round(last.max + (difficulty - last.at) * lateGrowthPerPoint)
 }
 
 export function applyDifficultyJitter(base: number, rng: Rng): number {
@@ -38,15 +39,19 @@ export function applyDifficultyJitter(base: number, rng: Rng): number {
   } else {
     effective += Math.floor((rng() * 2 - 1) * smallDelta)
   }
-  return Math.max(0, Math.min(100, effective))
+  return Math.max(0, effective)
 }
 
 export function allowsCarryOver(difficulty: number): boolean {
   return difficulty >= gameConfig.thresholds.carryOver
 }
 
-export function allowsMultiplyDivide(difficulty: number): boolean {
-  return difficulty >= gameConfig.thresholds.multiplyDivide
+export function allowsMultiply(difficulty: number): boolean {
+  return difficulty >= gameConfig.thresholds.multiply
+}
+
+export function allowsDivide(difficulty: number): boolean {
+  return difficulty >= gameConfig.thresholds.divide
 }
 
 export function allowsMultiStep(difficulty: number): boolean {

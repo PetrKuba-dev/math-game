@@ -42,7 +42,7 @@ describe('generateTask', () => {
   })
 
   it('does not introduce multiply/divide too early', () => {
-    const threshold = gameConfig.thresholds.multiplyDivide
+    const threshold = gameConfig.thresholds.multiply
     for (let level = 1; level <= 20; level += 1) {
       const difficulty = getDifficulty(level)
       expect(difficulty).toBeLessThan(threshold)

@@ -14,6 +14,7 @@ import { InventoryDrawer } from './InventoryDrawer'
 import { InventoryPanel } from './InventoryPanel'
 import { LevelProgress } from './LevelProgress'
 import { MathTask } from './MathTask'
+import { getDifficulty, getMaxNumber } from '../../game/generator/difficulty'
 
 interface GameLayoutProps {
   state: GameState
@@ -57,6 +58,9 @@ export function GameLayout({
   if (!state.task && state.phase === 'playing') return null
 
   const boostActive = state.boostRemainingMs > 0
+
+  console.log(getDifficulty(state.level), 'difficulty')
+  console.log(getMaxNumber(getDifficulty(state.level)), 'max number')
 
   return (
     <motion.div

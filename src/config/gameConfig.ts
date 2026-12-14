@@ -41,16 +41,23 @@ export const gameConfig = {
   thresholds: {
     carryOver: 10,
     missingNumber: 15,
-    multiplyDivide: 20,
-    comparison: 30,
+    comparison: 25,
+    multiply: 35,
     multiStep: 40,
+    divide: 50,
     multiStepHard: 80,
   },
   numberRange: {
-    startMax: 10,
-    earlyMax: 20,
-    midDifficulty: 55,
-    midMax: 80,
+    /** Anchor points (difficulty -> max number), sorted by `at`; linear interpolation between them. */
+    points: [
+      { at: 0, max: 10 },
+      { at: 5, max: 10 },
+      { at: 30, max: 15 },
+      { at: 50, max: 25 },
+      { at: 90, max: 50 },
+      { at: 140, max: 80 },
+    ],
+    /** Growth of max number per difficulty point after the last anchor. */
     lateGrowthPerPoint: 1.5,
   },
   jitter: {

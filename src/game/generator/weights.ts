@@ -23,6 +23,12 @@ function interpolate(points: readonly WeightPoint[], difficulty: number): number
   return last.weight
 }
 
+const multiply = gameConfig.thresholds.multiply
+const divide = gameConfig.thresholds.divide
+const missingNumber = gameConfig.thresholds.missingNumber
+const comparison = gameConfig.thresholds.comparison
+const multiStep = gameConfig.thresholds.multiStep
+
 const TYPE_CURVES: Record<TaskType, WeightPoint[]> = {
   calculation: [
     { at: 0, weight: 100 },
@@ -33,21 +39,21 @@ const TYPE_CURVES: Record<TaskType, WeightPoint[]> = {
   ],
   'missing-number': [
     { at: 0, weight: 0 },
-    { at: gameConfig.thresholds.missingNumber, weight: 0 },
+    { at: missingNumber, weight: 0 },
     { at: 20, weight: 18 },
     { at: 45, weight: 25 },
     { at: 100, weight: 25 },
   ],
   comparison: [
     { at: 0, weight: 0 },
-    { at: gameConfig.thresholds.comparison, weight: 0 },
+    { at: comparison, weight: 0 },
     { at: 25, weight: 12 },
     { at: 50, weight: 20 },
     { at: 100, weight: 20 },
   ],
   'multi-step': [
     { at: 0, weight: 0 },
-    { at: gameConfig.thresholds.multiStep, weight: 0 },
+    { at: multiStep, weight: 0 },
     { at: 50, weight: 10 },
     { at: 75, weight: 18 },
     { at: 100, weight: 25 },
@@ -69,17 +75,17 @@ const OP_CURVES: Record<Operation, WeightPoint[]> = {
   ],
   '*': [
     { at: 0, weight: 0 },
-    { at: gameConfig.thresholds.multiplyDivide, weight: 14 },
-    { at: 45, weight: 20 },
-    { at: 70, weight: 25 },
-    { at: 100, weight: 28 },
+    { at: multiply, weight: 0 },
+    { at: multiply + 10, weight: 15 },
+    { at: multiply + 30, weight: 25 },
+    { at: multiply + 60, weight: 35 },
   ],
   '/': [
     { at: 0, weight: 0 },
-    { at: gameConfig.thresholds.multiplyDivide, weight: 0 },
-    { at: 50, weight: 10 },
-    { at: 75, weight: 20 },
-    { at: 100, weight: 25 },
+    { at: divide, weight: 0 },
+    { at: divide + 20, weight: 10 },
+    { at: divide + 40, weight: 16 },
+    { at: divide + 70, weight: 25 },
   ],
 }
 
@@ -104,6 +110,7 @@ export function getOperationWeights(
 }
 
 /** Váha poolu preferované edice při výběru jedné samolepky do nabídky obchodu. */
+/** at se porovnává s level */
 const PREFERRED_EDITION_OFFER_CURVE: WeightPoint[] = [
   { at: 0, weight: 2 },
   { at: 25, weight: 4 },
