@@ -39,8 +39,8 @@ export const AlbumSticker = forwardRef<HTMLDivElement, AlbumStickerProps>(
         ref={ref}
         data-sticker-slot={sticker.id}
         className={[
-          'absolute aspect-square transition-all duration-300',
-          selected ? 'z-30 backdrop-blur-sm bg-arcade-bg-paper/50 pl-10 pt-20 pb-5 rounded-2xl' : 'z-10',
+          'absolute aspect-square transition-[transform, opacity] duration-300',
+          selected ? 'z-30 bg-arcade-bg-paper/90 pl-10 pt-20 pb-5 rounded-2xl' : 'z-10',
         ].join(' ')}
         style={{
           left: selected ? '50%' : `${placement.x}%`,

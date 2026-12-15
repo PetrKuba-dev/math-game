@@ -1,4 +1,4 @@
-# Math Survival
+# Počítání pro Rozárku!
 
 Matematická survival hra pro děti (6–7 let). Nekonečné levely, mince, životy, obchod a inventář.
 

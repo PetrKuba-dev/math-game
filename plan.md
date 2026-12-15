@@ -1,4 +1,4 @@
-# Projekt: Math Survival – MVP
+# Projekt: Počítání pro Rozárku! – MVP
 
 Vytvoř funkční matematickou survival hru pro děti ve věku 6–7 let.
 
@@ -40,7 +40,7 @@ Nejdříve stručně popiš navrženou strukturu a postup implementace. Potom ap
 
 # 3. Herní koncept
 
-Math Survival je nekonečná matematická survival hra.
+Počítání pro Rozárku! je nekonečná matematická survival hra.
 
 Cílem hráče je vydržet co nejdéle a dosáhnout co nejvyššího levelu.
 

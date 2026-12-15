@@ -68,8 +68,12 @@ export function GameLayout({
       className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 p-4 pb-24 sm:gap-4 sm:p-6 lg:pb-6"
     >
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-arcade-yellow sm:text-2xl">
-          Math Survival
+        <h1 className="text-gl font-bold text-arcade-yellow sm:text-3xl text-center">
+          POČÍTÁNÍ <br />
+          <span className="text-lg text-arcade-red -mt-1 block">
+            pro Rozárku
+            <span className="text-arcade-red text-lg">!</span>
+          </span>
         </h1>
         <div className="flex items-center gap-2">
           <AlbumButton
