@@ -6,7 +6,7 @@ import {
 import type { Rng } from '../random'
 import { pick, weightedPick } from '../random'
 import type { Sticker } from '../engine/gameTypes'
-import { STICKERS } from './stickerCatalog'
+import { BOSS_EDITION_ID, STICKERS } from './stickerCatalog'
 
 export interface CreateStickerOfferOptions {
   owned: readonly string[]
@@ -42,7 +42,9 @@ export function createStickerOffer(
 
   const available = STICKERS.filter(
     (sticker) =>
-      !owned.has(sticker.id) && sticker.unlockAtLevel <= options.level,
+      !owned.has(sticker.id) &&
+      sticker.unlockAtLevel <= options.level &&
+      sticker.editionId !== BOSS_EDITION_ID,
   )
 
   if (available.length === 0) return []

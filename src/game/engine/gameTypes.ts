@@ -1,4 +1,11 @@
-export type GamePhase = 'start' | 'playing' | 'feedback' | 'shop' | 'gameOver'
+export type GamePhase =
+  | 'start'
+  | 'playing'
+  | 'feedback'
+  | 'bossChoice'
+  | 'bossReward'
+  | 'shop'
+  | 'gameOver'
 
 export type TaskType =
   | 'calculation'
@@ -59,7 +66,33 @@ export interface FeedbackState {
   earnedCoins: number
   gameOver: boolean
   boosted: boolean
+  heartLost: boolean
+  /** Change of the boss hearts caused by this answer (0 outside a boss fight). */
+  bossHpDelta: number
+  stolen: StolenLoot | null
 }
+
+export type StolenLoot =
+  | { kind: 'item'; itemId: InventoryItemId }
+  | { kind: 'coins'; amount: number }
+
+export type BossId = 'giant' | 'vampire' | 'goblin' | 'scientist' | 'thief'
+
+export interface BossState {
+  id: BossId
+  hp: number
+  maxHp: number
+}
+
+export type ChestReward =
+  | { kind: 'coins'; coins: number }
+  | {
+      kind: 'coinsAndItem'
+      coins: number
+      itemId: InventoryItemId
+      itemCount: number
+    }
+  | { kind: 'sticker'; stickerId: string }
 
 export interface GameState {
   phase: GamePhase
@@ -81,6 +114,9 @@ export interface GameState {
   stickerReveal: StickerReveal | null
   boostRemainingMs: number
   shopDiscount: ShopDiscount | null
+  boss: BossState | null
+  chest: ChestReward | null
+  lastBossId: BossId | null
 }
 
 export interface ShopDiscount {
@@ -89,7 +125,7 @@ export interface ShopDiscount {
 }
 
 export interface RunCheckpoint {
-  phase: 'playing' | 'shop'
+  phase: 'playing' | 'shop' | 'bossChoice' | 'bossReward'
   level: number
   hearts: number
   coins: number
@@ -103,6 +139,9 @@ export interface RunCheckpoint {
   recentFingerprints: string[]
   recentTypes: TaskType[]
   recentAnswerModes: AnswerMode[]
+  boss?: BossState | null
+  chest?: ChestReward | null
+  lastBossId?: BossId | null
 }
 
 export interface ShopItem {

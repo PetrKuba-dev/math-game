@@ -14,7 +14,8 @@ import { InventoryDrawer } from './InventoryDrawer'
 import { InventoryPanel } from './InventoryPanel'
 import { LevelProgress } from './LevelProgress'
 import { MathTask } from './MathTask'
-import { getDifficulty, getMaxNumber } from '../../game/generator/difficulty'
+import { BossPanel } from '../boss/BossPanel'
+import { getBoss } from '../../game/boss/bossConfig'
 
 interface GameLayoutProps {
   state: GameState
@@ -58,11 +59,19 @@ export function GameLayout({
   if (!state.task && state.phase === 'playing') return null
 
   const boostActive = state.boostRemainingMs > 0
-
-  console.log(getDifficulty(state.level), 'difficulty')
-  console.log(getMaxNumber(getDifficulty(state.level)), 'max number')
+  const boss = state.boss
 
   return (
+    <>
+    {boss && (
+      <motion.div
+        aria-hidden
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.8 }}
+        className="boss-backdrop pointer-events-none fixed inset-0 -z-10"
+      />
+    )}
     <motion.div
       animate={shake}
       className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 p-4 pb-24 sm:gap-4 sm:p-6 lg:pb-6"
@@ -92,11 +101,17 @@ export function GameLayout({
         <CoinsDisplay coins={state.coins} className="hidden lg:flex"/>
       </div>
 
-      <div className="grid min-h-0 flex-1   grid-cols-1 gap-4 lg:grid-cols-[1fr_14rem]">
+      <div
+        className={[
+          'grid min-h-0 flex-1 grid-cols-1 gap-4',
+          boss ? 'lg:grid-cols-[14rem_1fr_14rem]' : 'lg:grid-cols-[1fr_14rem]',
+        ].join(' ')}
+      >
+        {boss && <BossPanel key={boss.id} boss={boss} />}
         <section
           className={[
             'relative flex min-h-0 flex-col justify-between rounded-3xl bg-white/10 p-4 pb-8 sm:min-h-[28rem] sm:p-5 sm:pb-9',
-            boostActive ? 'glow-boost' : 'glow-soft',
+            boss ? 'glow-boss' : boostActive ? 'glow-boost' : 'glow-soft',
           ].join(' ')}
         >
           <PinnedSticker stickerId={state.collection.pinnedStickerId} />
@@ -109,7 +124,10 @@ export function GameLayout({
             />
           )}
           {state.phase === 'feedback' && state.feedback && (
-            <FeedbackOverlay feedback={state.feedback} />
+            <FeedbackOverlay
+              feedback={state.feedback}
+              bossName={boss ? getBoss(boss.id).name : null}
+            />
           )}
           <BoostBar remainingMs={state.boostRemainingMs} />
         </section>
@@ -129,5 +147,6 @@ export function GameLayout({
         onUse={onUseItem}
       />
     </motion.div>
+    </>
   )
 }

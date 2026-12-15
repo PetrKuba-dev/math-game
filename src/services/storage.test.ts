@@ -174,6 +174,50 @@ describe('run checkpoint', () => {
     expect(loadRunCheckpoint()).toBeNull()
   })
 
+  it('round-trips a boss fight and a boss chest checkpoint', () => {
+    const bossFight = {
+      ...shopCheckpoint,
+      phase: 'playing' as const,
+      task: {
+        id: 't1',
+        type: 'calculation' as const,
+        difficulty: 'easy' as const,
+        question: '1 + 1 = ?',
+        parts: [],
+        answer: 2,
+        answerMode: 'choice' as const,
+        choices: [1, 2, 3, 4],
+        reward: 2,
+        operands: [1, 1],
+        operation: '+' as const,
+        hint: 'Sečti',
+        fingerprint: '1+1',
+      },
+      boss: { id: 'vampire' as const, hp: 2, maxHp: 4 },
+      lastBossId: 'vampire' as const,
+    }
+    saveRunCheckpoint(bossFight)
+    expect(loadRunCheckpoint()).toEqual(bossFight)
+
+    const chest = {
+      ...shopCheckpoint,
+      phase: 'bossReward' as const,
+      boss: { id: 'giant' as const, hp: 0, maxHp: 5 },
+      chest: { kind: 'coins' as const, coins: 20 },
+    }
+    saveRunCheckpoint(chest)
+    expect(loadRunCheckpoint()).toEqual(chest)
+
+    saveRunCheckpoint({ ...chest, chest: null })
+    expect(loadRunCheckpoint()).toBeNull()
+  })
+
+  it('round-trips the boss choice checkpoint', () => {
+    const choice = { ...shopCheckpoint, phase: 'bossChoice' as const, level: 9 }
+    saveRunCheckpoint(choice)
+    expect(loadRunCheckpoint()).toEqual(choice)
+  })
+
   it('defaults missing boost in legacy inventory to zero', () => {
     localStorage.setItem(
       gameConfig.storageKeys.runCheckpoint,

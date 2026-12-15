@@ -8,9 +8,9 @@ import {
 } from './stickerCatalog'
 
 describe('stickerCatalog', () => {
-  it('has exactly 10 editions with 10 stickers each', () => {
-    expect(EDITIONS).toHaveLength(10)
-    expect(STICKERS).toHaveLength(100)
+  it('has exactly 11 editions with 10 stickers each', () => {
+    expect(EDITIONS).toHaveLength(11)
+    expect(STICKERS).toHaveLength(110)
     for (const edition of EDITIONS) {
       expect(edition.stickerIds).toHaveLength(10)
       expect(getStickersForEdition(edition.id)).toHaveLength(10)

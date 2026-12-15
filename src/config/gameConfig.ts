@@ -34,6 +34,24 @@ export const gameConfig = {
     multiplier: 2,
     tickMs: 100,
   },
+  boss: {
+    /** Coins the thief takes when the player has no items. */
+    thiefCoinPenalty: 4,
+    /** Added to the level difficulty for the mad scientist's tasks. */
+    scientistDifficultyBonus: 15,
+    chest: {
+      /** Relative weights of the chest reward kinds. */
+      kindWeights: { coins: 50, coinsAndItem: 40, sticker: 10 },
+      /** Coin range of the "big coins" reward at level 10. */
+      coins: { min: 15, max: 25 },
+      /** Coin range of the "coins + item" reward at level 10. */
+      coinsWithItem: { min: 6, max: 10 },
+      /** Coin ranges grow by this fraction with every further boss (level 20 = +25 %, level 50 = +100 %). */
+      coinGrowthPerBoss: 0.25,
+      itemWeights: { hint: 35, skip: 25, boost: 25, potion: 15 },
+      itemCount: { min: 1, max: 2 },
+    },
+  },
   difficulty: {
     span: 100,
     exp: 1.2,

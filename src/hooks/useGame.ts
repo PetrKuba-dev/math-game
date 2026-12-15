@@ -9,6 +9,7 @@ import {
   canUsePotion,
   canUseSkip,
 } from '../game/engine/selectors'
+import { getBoss } from '../game/boss/bossConfig'
 import { getSticker } from '../game/stickers/stickerCatalog'
 import {
   clearRunCheckpoint,
@@ -54,9 +55,14 @@ export function useGame(options: { paused?: boolean } = {}) {
     () => loadRunCheckpoint()?.level ?? null,
   )
 
-  // Autosave on entering a new level or the shop.
+  // Autosave on entering a new level, the boss choice, the chest or the shop.
   useEffect(() => {
-    if (state.phase !== 'playing' && state.phase !== 'shop') {
+    if (
+      state.phase !== 'playing' &&
+      state.phase !== 'shop' &&
+      state.phase !== 'bossChoice' &&
+      state.phase !== 'bossReward'
+    ) {
       if (state.phase === 'start') lastSavedKey.current = ''
       return
     }
@@ -86,6 +92,9 @@ export function useGame(options: { paused?: boolean } = {}) {
       if (prevPhase.current !== 'gameOver') {
         playSound('gameOver')
       }
+    }
+    if (state.phase === 'bossReward' && prevPhase.current !== 'bossReward') {
+      playSound('bossDefeat')
     }
     prevPhase.current = state.phase
   }, [state.phase, state.bestLevel])
@@ -193,13 +202,17 @@ export function useGame(options: { paused?: boolean } = {}) {
           ? Number(value) === task.answer
           : String(value) === task.answer
 
-      safeDispatch({ type: 'ANSWER', value })
+      safeDispatch({ type: 'ANSWER', value, seed: nextSeed() })
+      const bossDef = state.boss ? getBoss(state.boss.id) : null
       if (correct) {
         playSound('correct')
-        playSound('coin')
+        if (bossDef) playSound('bossHit')
+        if (!bossDef || bossDef.correctGivesCoins) playSound('coin')
       } else {
         playSound('wrong')
-        playSound('heart')
+        if (!bossDef || bossDef.onWrong.playerHearts > 0) playSound('heart')
+        if (bossDef && bossDef.onWrong.bossHp > 0) playSound('bossHeal')
+        if (bossDef?.onWrong.steal) playSound('steal')
       }
 
       if (advanceTimer.current !== null) {
@@ -212,7 +225,7 @@ export function useGame(options: { paused?: boolean } = {}) {
         dispatch({ type: 'ADVANCE', seed: nextSeed() })
       }, delay)
     },
-    [safeDispatch, state.phase, state.task],
+    [safeDispatch, state.phase, state.task, state.boss],
   )
 
   const useHint = useCallback(() => {
@@ -223,8 +236,10 @@ export function useGame(options: { paused?: boolean } = {}) {
 
   const useSkip = useCallback(() => {
     const ok = canUseSkip(stateRef.current)
+    const onBoss = stateRef.current.boss !== null
     safeDispatch({ type: 'USE_SKIP', seed: nextSeed() })
     if (ok) playSound('skip')
+    if (ok && onBoss) playSound('bossHit')
   }, [safeDispatch])
 
   const usePotion = useCallback(() => {
@@ -291,6 +306,20 @@ export function useGame(options: { paused?: boolean } = {}) {
     safeDispatch({ type: 'LEAVE_SHOP', seed: nextSeed() })
   }, [safeDispatch])
 
+  const startBoss = useCallback(() => {
+    if (stateRef.current.phase !== 'bossChoice') return
+    safeDispatch({ type: 'START_BOSS', seed: nextSeed() })
+    playSound('bossStart')
+  }, [safeDispatch])
+
+  const skipBoss = useCallback(() => {
+    safeDispatch({ type: 'SKIP_BOSS', seed: nextSeed() })
+  }, [safeDispatch])
+
+  const claimChest = useCallback(() => {
+    safeDispatch({ type: 'CLAIM_CHEST', seed: nextSeed() })
+  }, [safeDispatch])
+
   const restart = useCallback(() => {
     if (advanceTimer.current !== null) {
       window.clearTimeout(advanceTimer.current)
@@ -323,6 +352,9 @@ export function useGame(options: { paused?: boolean } = {}) {
     pinSticker,
     setPreferredEdition,
     leaveShop,
+    startBoss,
+    skipBoss,
+    claimChest,
     restart,
     toggleSound,
   }

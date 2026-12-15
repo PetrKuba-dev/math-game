@@ -1,4 +1,11 @@
 import { gameConfig } from '../../config/gameConfig'
+import {
+  getBoss,
+  isBossLevel,
+  pickBoss,
+  stealFromPlayer,
+} from '../boss/bossConfig'
+import { rollChest } from '../boss/chestRewards'
 import { applyHintPenalty } from '../economy/rewards'
 import { isShopLevel, SHOP_ITEMS } from '../economy/shopConfig'
 import { getItemPrice, isItemDiscounted } from './selectors'
@@ -20,7 +27,9 @@ import { createStickerOffer } from '../stickers/stickerOffer'
 import type { GameAction } from './gameActions'
 import type {
   AnswerMode,
+  BossState,
   CollectionState,
+  ComparisonSign,
   GameState,
   MathTask,
   ShopDiscount,
@@ -51,14 +60,24 @@ function rememberTask(state: GameState, task: MathTask): Pick<
   }
 }
 
-function createTaskForLevel(state: GameState, level: number, seed: number): MathTask {
+function createTaskForLevel(
+  state: GameState,
+  level: number,
+  seed: number,
+  difficultyBonus = 0,
+): MathTask {
   return generateTask({
     level,
     seed,
     recentFingerprints: state.recentFingerprints,
     recentTypes: state.recentTypes,
     recentAnswerModes: state.recentAnswerModes,
+    difficultyBonus,
   })
+}
+
+function taskReward(state: GameState, task: MathTask): number {
+  return state.hintUsedOnTask ? applyHintPenalty(task.reward) : task.reward
 }
 
 function answersMatch(
@@ -97,6 +116,9 @@ export function createInitialState(
     shopDiscount: null,
     stickerReveal: null,
     boostRemainingMs: 0,
+    boss: null,
+    chest: null,
+    lastBossId: null,
   }
 }
 
@@ -106,6 +128,125 @@ function pickShopDiscount(seed: number): ShopDiscount {
   return {
     itemId: SHOP_ITEMS[index].id,
     usesLeft: gameConfig.shop.discount.maxUses,
+  }
+}
+
+function enterShop(state: GameState, level: number, seed: number): GameState {
+  const shopOffer = createStickerOffer({
+    owned: state.collection.ownedStickerIds,
+    level,
+    preferredEditionId: state.collection.preferredEditionId,
+    rng: mulberry32(seed),
+  })
+  return {
+    ...state,
+    phase: 'shop',
+    level,
+    task: null,
+    feedback: null,
+    hintUsedOnTask: false,
+    shopOffer,
+    shopDiscount: pickShopDiscount(seed),
+    stickerReveal: null,
+    boostRemainingMs: 0,
+    boss: null,
+    chest: null,
+  }
+}
+
+/** Next boss round on the same level, or the chest once the boss has no hearts left. */
+function continueBossFight(state: GameState, boss: BossState, seed: number): GameState {
+  if (boss.hp <= 0) {
+    return {
+      ...state,
+      boss,
+      phase: 'bossReward',
+      task: null,
+      feedback: null,
+      hintUsedOnTask: false,
+      chest: rollChest({
+        level: state.level,
+        ownedStickerIds: state.collection.ownedStickerIds,
+        rng: mulberry32(seed),
+      }),
+    }
+  }
+  const withBoss = { ...state, boss }
+  const task = createTaskForLevel(
+    withBoss,
+    state.level,
+    seed,
+    getBoss(boss.id).difficultyBonus,
+  )
+  return {
+    ...withBoss,
+    phase: 'playing',
+    task,
+    feedback: null,
+    hintUsedOnTask: false,
+    ...rememberTask(withBoss, task),
+  }
+}
+
+function answerBoss(
+  state: GameState,
+  boss: BossState,
+  task: MathTask,
+  value: number | ComparisonSign | string,
+  correct: boolean,
+  seed: number,
+): GameState {
+  const def = getBoss(boss.id)
+
+  if (correct) {
+    const earned = def.correctGivesCoins ? taskReward(state, task) : 0
+    const hp = Math.max(0, boss.hp - 1)
+    return {
+      ...state,
+      phase: 'feedback',
+      coins: state.coins + earned,
+      boss: { ...boss, hp },
+      feedback: {
+        correct: true,
+        givenAnswer: value,
+        earnedCoins: earned,
+        gameOver: false,
+        boosted: false,
+        heartLost: false,
+        bossHpDelta: hp - boss.hp,
+        stolen: null,
+      },
+      stats: {
+        ...state.stats,
+        correct: state.stats.correct + 1,
+        coinsEarned: state.stats.coinsEarned + earned,
+      },
+    }
+  }
+
+  const hearts = Math.max(0, state.hearts - def.onWrong.playerHearts)
+  const hp = Math.min(boss.maxHp, Math.max(0, boss.hp + def.onWrong.bossHp))
+  const theft = def.onWrong.steal
+    ? stealFromPlayer(state.inventory, state.coins, mulberry32(seed))
+    : null
+  return {
+    ...state,
+    phase: 'feedback',
+    hearts,
+    inventory: theft?.inventory ?? state.inventory,
+    coins: theft?.coins ?? state.coins,
+    boss: { ...boss, hp },
+    feedback: {
+      correct: false,
+      givenAnswer: value,
+      earnedCoins: 0,
+      gameOver: hearts <= 0,
+      boosted: false,
+      heartLost: hearts < state.hearts,
+      bossHpDelta: hp - boss.hp,
+      stolen: theft?.stolen ?? null,
+    },
+    stats: { ...state.stats, wrong: state.stats.wrong + 1 },
   }
 }
 
@@ -127,28 +268,21 @@ function goToNextAfterLevel(
     }
   }
 
-  if (isShopLevel(completedLevel)) {
-    const shopOffer = createStickerOffer({
-      owned: state.collection.ownedStickerIds,
-      level: completedLevel,
-      preferredEditionId: state.collection.preferredEditionId,
-      rng: mulberry32(seed),
-    })
+  if (isShopLevel(completedLevel)) return enterShop(state, completedLevel, seed)
+
+  const nextLevel = completedLevel + 1
+  if (isBossLevel(nextLevel)) {
     return {
       ...state,
-      phase: 'shop',
+      phase: 'bossChoice',
       level: completedLevel,
       task: null,
       feedback: null,
       hintUsedOnTask: false,
-      shopOffer,
-      shopDiscount: pickShopDiscount(seed),
-      stickerReveal: null,
       boostRemainingMs: 0,
     }
   }
 
-  const nextLevel = completedLevel + 1
   const task = createTaskForLevel(state, nextLevel, seed)
   return {
     ...state,
@@ -189,10 +323,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'ANSWER': {
       if (state.phase !== 'playing' || !state.task) return state
       const correct = answersMatch(state.task.answer, action.value)
+      if (state.boss) {
+        return answerBoss(
+          state,
+          state.boss,
+          state.task,
+          action.value,
+          correct,
+          action.seed ?? 0,
+        )
+      }
       if (correct) {
-        const base = state.hintUsedOnTask
-          ? applyHintPenalty(state.task.reward)
-          : state.task.reward
+        const base = taskReward(state, state.task)
         const boosted = state.boostRemainingMs > 0
         const earned = boosted ? base * gameConfig.boost.multiplier : base
         return {
@@ -205,6 +347,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             earnedCoins: earned,
             gameOver: false,
             boosted,
+            heartLost: false,
+            bossHpDelta: 0,
+            stolen: null,
           },
           stats: {
             ...state.stats,
@@ -225,6 +370,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           earnedCoins: 0,
           gameOver: hearts <= 0,
           boosted: false,
+          heartLost: true,
+          bossHpDelta: 0,
+          stolen: null,
         },
         stats: {
           ...state.stats,
@@ -246,6 +394,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           bestLevel: Math.max(state.bestLevel, completedLevel),
         }
       }
+      if (state.boss) return continueBossFight(state, state.boss, action.seed)
       if (state.feedback && !state.feedback.correct) {
         // Wrong answer: stay on the same level and let the player retry.
         return { ...state, phase: 'playing', feedback: null }
@@ -272,6 +421,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const nextInventory = consumeItem(state.inventory, 'skip')
       if (!nextInventory) return state
       const withInventory = { ...state, inventory: nextInventory, feedback: null }
+      if (state.boss) {
+        return continueBossFight(
+          withInventory,
+          { ...state.boss, hp: Math.max(0, state.boss.hp - 1) },
+          action.seed,
+        )
+      }
       return goToNextAfterLevel(withInventory, state.level, action.seed, {
         awardNothing: true,
       })
@@ -290,7 +446,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'USE_BOOST': {
-      if (state.phase !== 'playing' || !state.task) return state
+      if (state.phase !== 'playing' || !state.task || state.boss) return state
       if (state.boostRemainingMs > 0) return state
       const nextInventory = consumeItem(state.inventory, 'boost')
       if (!nextInventory) return state
@@ -384,6 +540,58 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
     }
 
+    case 'START_BOSS': {
+      if (state.phase !== 'bossChoice') return state
+      const boss = pickBoss(
+        mulberry32((action.seed ^ 0x85ebca6b) >>> 0),
+        state.lastBossId,
+      )
+      return continueBossFight(
+        { ...state, level: state.level + 1, lastBossId: boss.id },
+        boss,
+        action.seed,
+      )
+    }
+
+    case 'SKIP_BOSS': {
+      if (state.phase !== 'bossChoice') return state
+      return enterShop(state, state.level + 1, action.seed)
+    }
+
+    case 'CLAIM_CHEST': {
+      if (state.phase !== 'bossReward' || !state.chest) return state
+      const chest = state.chest
+      const shop = enterShop(state, state.level, action.seed)
+
+      if (chest.kind === 'sticker') {
+        const sticker = getSticker(chest.stickerId)
+        const purchased = purchaseSticker(state.collection, chest.stickerId)
+        if (!sticker || !purchased) return shop
+        return {
+          ...shop,
+          collection: purchased.collection,
+          stickerReveal: {
+            stickerId: sticker.id,
+            editionId: sticker.editionId,
+            completedEditionId: purchased.completedEditionId,
+          },
+        }
+      }
+
+      return {
+        ...shop,
+        coins: shop.coins + chest.coins,
+        inventory:
+          chest.kind === 'coinsAndItem'
+            ? addItem(shop.inventory, chest.itemId, chest.itemCount)
+            : shop.inventory,
+        stats: {
+          ...shop.stats,
+          coinsEarned: shop.stats.coinsEarned + chest.coins,
+        },
+      }
+    }
+
     case 'CONTINUE': {
       if (state.phase !== 'start') return state
       const cp = action.checkpoint
@@ -407,17 +615,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         recentFingerprints: cp.recentFingerprints,
         recentTypes: cp.recentTypes,
         recentAnswerModes: cp.recentAnswerModes,
+        boss: cp.boss ?? null,
+        chest: cp.chest ?? null,
+        lastBossId: cp.lastBossId ?? null,
       }
     }
 
     case 'EXIT_TO_START': {
-      if (
-        state.phase !== 'playing' &&
-        state.phase !== 'feedback' &&
-        state.phase !== 'shop'
-      ) {
-        return state
-      }
+      if (state.phase === 'start' || state.phase === 'gameOver') return state
       return createInitialState(
         state.bestLevel,
         state.soundEnabled,

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { mulberry32 } from '../random'
-import { getStickersForEdition, STICKERS } from './stickerCatalog'
+import {
+  BOSS_EDITION_ID,
+  getSticker,
+  getStickersForEdition,
+  STICKERS,
+} from './stickerCatalog'
 import { createStickerOffer } from './stickerOffer'
 
 describe('createStickerOffer', () => {
@@ -62,7 +67,9 @@ describe('createStickerOffer', () => {
   })
 
   it('returns fewer than 3 when fewer are available', () => {
-    const available = STICKERS.filter((sticker) => sticker.unlockAtLevel <= 10)
+    const available = STICKERS.filter(
+      (sticker) => sticker.unlockAtLevel <= 10 && sticker.editionId !== BOSS_EDITION_ID,
+    )
     const owned = available.slice(0, -2).map((sticker) => sticker.id)
     const offer = createStickerOffer({
       owned,
@@ -82,6 +89,19 @@ describe('createStickerOffer', () => {
       rng: mulberry32(1),
     })
     expect(offer).toEqual([])
+  })
+
+  it('never offers boss-only stickers', () => {
+    for (let seed = 0; seed < 100; seed += 1) {
+      const offer = createStickerOffer({
+        owned: [],
+        level: 100,
+        preferredEditionId: BOSS_EDITION_ID,
+        rng: mulberry32(seed),
+      })
+      expect(offer.length).toBeGreaterThan(0)
+      expect(offer.some((id) => getSticker(id)?.editionId === BOSS_EDITION_ID)).toBe(false)
+    }
   })
 
   it('returns unique stickers', () => {

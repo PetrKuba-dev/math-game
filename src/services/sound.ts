@@ -14,6 +14,11 @@ type SoundName =
   | 'edition'
   | 'revealCharge'
   | 'revealBurst'
+  | 'bossStart'
+  | 'bossHit'
+  | 'bossHeal'
+  | 'bossDefeat'
+  | 'steal'
 
 let audioContext: AudioContext | null = null
 let enabled = true
@@ -180,6 +185,35 @@ export function playSound(name: SoundName): void {
       tone(1175, 0.12, 'triangle', 0.07, 0.05)
       tone(1568, 0.18, 'triangle', 0.06, 0.12)
       tone(2093, 0.22, 'sine', 0.04, 0.2)
+      break
+    case 'bossStart':
+      // Low drum rumble and a menacing falling horn.
+      tone(98, 0.25, 'sawtooth', 0.07)
+      tone(98, 0.25, 'sawtooth', 0.07, 0.3)
+      sweep(330, 165, 0.6, 'square', 0.05, 0.6)
+      break
+    case 'bossHit':
+      // Punchy impact.
+      sweep(520, 120, 0.16, 'square', 0.07)
+      tone(80, 0.18, 'sine', 0.14, 0.02)
+      break
+    case 'bossHeal':
+      // Slimy rising wobble.
+      sweep(180, 420, 0.3, 'triangle', 0.06)
+      sweep(220, 520, 0.3, 'triangle', 0.045, 0.15)
+      break
+    case 'bossDefeat':
+      // Falling boss, then a victory fanfare.
+      sweep(400, 70, 0.5, 'sawtooth', 0.06)
+      tone(523.25, 0.12, 'square', 0.05, 0.55)
+      tone(659.25, 0.12, 'square', 0.05, 0.67)
+      tone(783.99, 0.12, 'square', 0.05, 0.79)
+      tone(1046.5, 0.4, 'triangle', 0.07, 0.91)
+      break
+    case 'steal':
+      // Quick sneaky swipe away.
+      tone(988, 0.06, 'square', 0.04)
+      sweep(1200, 300, 0.25, 'triangle', 0.06, 0.06)
       break
   }
 }

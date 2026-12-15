@@ -23,6 +23,8 @@ export interface GenerateTaskOptions {
   recentFingerprints?: string[]
   recentTypes?: TaskType[]
   recentAnswerModes?: AnswerMode[]
+  /** Added to the level difficulty (harder boss tasks). */
+  difficultyBonus?: number
   rng?: Rng
 }
 
@@ -130,7 +132,8 @@ function buildOnce(
 
 export function generateTask(options: GenerateTaskOptions): MathTask {
   const rng = options.rng ?? mulberry32(options.seed)
-  const baseDifficulty = getDifficulty(options.level)
+  const baseDifficulty =
+    getDifficulty(options.level) + (options.difficultyBonus ?? 0)
   const recentFingerprints = options.recentFingerprints ?? []
   const recentTypes = options.recentTypes ?? []
   const recentAnswerModes = options.recentAnswerModes ?? []

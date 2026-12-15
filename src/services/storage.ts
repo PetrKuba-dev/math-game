@@ -1,6 +1,9 @@
 import { gameConfig } from '../config/gameConfig'
+import { getBoss, isBossId } from '../game/boss/bossConfig'
 import type {
   AnswerMode,
+  BossState,
+  ChestReward,
   CollectionState,
   GameState,
   MathTask,
@@ -178,17 +181,46 @@ function isValidTask(v: unknown): v is MathTask {
   )
 }
 
-export function serializeRunFromState(state: GameState): RunCheckpoint | null {
-  if (
-    state.phase !== 'playing' &&
-    state.phase !== 'feedback' &&
-    state.phase !== 'shop'
-  ) {
-    return null
+function sanitizeBoss(raw: unknown): BossState | null {
+  if (!raw || typeof raw !== 'object') return null
+  const b = raw as Record<string, unknown>
+  if (!isBossId(b.id) || !isNonNegInt(b.hp)) return null
+  const maxHp = getBoss(b.id).hp
+  return { id: b.id, hp: Math.min(b.hp, maxHp), maxHp }
+}
+
+function sanitizeChest(raw: unknown): ChestReward | null {
+  if (!raw || typeof raw !== 'object') return null
+  const c = raw as Record<string, unknown>
+  if (c.kind === 'coins' && isNonNegInt(c.coins)) {
+    return { kind: 'coins', coins: c.coins }
   }
+  if (
+    c.kind === 'coinsAndItem' &&
+    isNonNegInt(c.coins) &&
+    typeof c.itemId === 'string' &&
+    c.itemId in gameConfig.shop.prices &&
+    isNonNegInt(c.itemCount)
+  ) {
+    return {
+      kind: 'coinsAndItem',
+      coins: c.coins,
+      itemId: c.itemId as InventoryItemId,
+      itemCount: c.itemCount,
+    }
+  }
+  if (c.kind === 'sticker' && typeof c.stickerId === 'string' && getSticker(c.stickerId)) {
+    return { kind: 'sticker', stickerId: c.stickerId }
+  }
+  return null
+}
+
+export function serializeRunFromState(state: GameState): RunCheckpoint | null {
+  if (state.phase === 'start' || state.phase === 'gameOver') return null
   if (state.hearts <= 0) return null
-  const phase = state.phase === 'shop' ? 'shop' : 'playing'
+  const phase = state.phase === 'feedback' ? 'playing' : state.phase
   if (phase === 'playing' && !state.task) return null
+  if (phase === 'bossReward' && (!state.chest || !state.boss)) return null
   return {
     phase,
     level: state.level,
@@ -204,6 +236,9 @@ export function serializeRunFromState(state: GameState): RunCheckpoint | null {
     recentFingerprints: state.recentFingerprints,
     recentTypes: state.recentTypes,
     recentAnswerModes: state.recentAnswerModes,
+    boss: phase === 'playing' || phase === 'bossReward' ? state.boss : null,
+    chest: phase === 'bossReward' ? state.chest : null,
+    lastBossId: state.lastBossId,
   }
 }
 
@@ -211,7 +246,14 @@ export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
   if (!raw || typeof raw !== 'object') return null
   const d = raw as Record<string, unknown>
   if (d.version !== gameConfig.runCheckpointVersion) return null
-  if (d.phase !== 'playing' && d.phase !== 'shop') return null
+  if (
+    d.phase !== 'playing' &&
+    d.phase !== 'shop' &&
+    d.phase !== 'bossChoice' &&
+    d.phase !== 'bossReward'
+  ) {
+    return null
+  }
   if (!isNonNegInt(d.level) || d.level < 1) return null
   if (!isNonNegInt(d.hearts) || d.hearts < 1) return null
   if (d.hearts > gameConfig.hearts.max) return null
@@ -232,10 +274,15 @@ export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
   if (d.phase === 'playing') {
     if (!isValidTask(d.task)) return null
     task = d.task
-  } else {
+  } else if (d.phase === 'shop') {
     if (!isStringArray(d.shopOffer)) return null
     shopOffer = d.shopOffer.filter((id) => getSticker(id) !== undefined)
   }
+
+  const boss =
+    d.phase === 'playing' || d.phase === 'bossReward' ? sanitizeBoss(d.boss) : null
+  const chest = d.phase === 'bossReward' ? sanitizeChest(d.chest) : null
+  if (d.phase === 'bossReward' && (!chest || !boss)) return null
 
   const st = d.stats as Record<string, unknown> | undefined
   const stats =
@@ -291,6 +338,9 @@ export function sanitizeRunCheckpoint(raw: unknown): RunCheckpoint | null {
     recentAnswerModes: (Array.isArray(d.recentAnswerModes)
       ? d.recentAnswerModes.filter((x) => ANSWER_MODES.includes(x as string))
       : []) as AnswerMode[],
+    ...(boss ? { boss } : {}),
+    ...(chest ? { chest } : {}),
+    ...(isBossId(d.lastBossId) ? { lastBossId: d.lastBossId } : {}),
   }
 }
 

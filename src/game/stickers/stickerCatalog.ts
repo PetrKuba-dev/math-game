@@ -20,6 +20,8 @@ interface EditionDef {
   stickers: StickerDef[]
 }
 
+export const BOSS_EDITION_ID = 'bosses'
+
 const TIER_A_PRICES = [8, 8, 10, 12, 14, 16, 18, 20, 24, 28]
 // const TIER_B_PRICES = [10, 12, 14, 16, 18, 22, 26, 30, 34, 40]
 // const TIER_C_PRICES = [14, 16, 20, 24, 28, 34, 40, 46, 52, 60]
@@ -29,7 +31,7 @@ const TIER_D_PRICES = [20, 24, 28, 34, 40, 48, 56, 66, 76, 90]
 const TIER_A_RATINGS = [1, 1, 1, 1, 1, 2, 2, 2, 2, 3]
 // const TIER_B_RATINGS = [1, 1, 1, 2, 2, 2, 2, 2, 3, 3]
 // const TIER_C_RATINGS = [1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
-// const TIER_D_RATINGS = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3]
+const TIER_D_RATINGS = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3]
 
 // const TIER_A_UNLOCK_BASE = 10
 // const TIER_B_UNLOCK_BASE = 20
@@ -290,6 +292,30 @@ const EDITION_DEFS: EditionDef[] = [
       { index: 7, slug: 'lod', name: 'Loď', scale: 1.2},
       { index: 8, slug: 'mapa', name: 'Mapa'},
       { index: 9, slug: 'vzkaz_v_lahvi', name: 'Vzkaz v lahvi', scale: 1.2},
+    ],
+  },
+  {
+    // Only from boss chests, never offered in the shop.
+    id: BOSS_EDITION_ID,
+    name: 'Poklady bossů',
+    description: 'Jen z truhel poražených bossů',
+    color: '#8B1E2D',
+    accent: '#FFD166',
+    icon: '👑',
+    prices: TIER_D_PRICES,
+    ratings: TIER_D_RATINGS,
+    unlockLevels: unlockLevelsFrom(0),
+    stickers: [
+      { index: 0, slug: 'boss_01', name: 'Boss 1'},
+      { index: 1, slug: 'boss_02', name: 'Boss 2'},
+      { index: 2, slug: 'boss_03', name: 'Boss 3'},
+      { index: 3, slug: 'boss_04', name: 'Boss 4'},
+      { index: 4, slug: 'boss_05', name: 'Boss 5'},
+      { index: 5, slug: 'boss_06', name: 'Boss 6'},
+      { index: 6, slug: 'boss_07', name: 'Boss 7'},
+      { index: 7, slug: 'boss_08', name: 'Boss 8'},
+      { index: 8, slug: 'boss_09', name: 'Boss 9'},
+      { index: 9, slug: 'boss_10', name: 'Boss 10'},
     ],
   },
 ]

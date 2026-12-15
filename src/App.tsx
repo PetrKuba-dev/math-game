@@ -1,5 +1,7 @@
 import { MotionConfig } from 'framer-motion'
 import { useCallback, useRef, useState } from 'react'
+import { BossChoiceScreen } from './components/boss/BossChoiceScreen'
+import { ChestReveal } from './components/boss/ChestReveal'
 import { GameLayout } from './components/game/GameLayout'
 import { GameOverScreen } from './components/game-over/GameOverScreen'
 import { ShopScreen } from './components/shop/ShopScreen'
@@ -8,6 +10,7 @@ import { AlbumOverlay } from './components/stickers/AlbumOverlay'
 import { StickerRevealLayer } from './components/stickers/StickerRevealLayer'
 import type { InventoryItemId } from './game/engine/gameTypes'
 import { HeartsPulse } from './components/ui/HeartsPulse'
+import { getBoss } from './game/boss/bossConfig'
 import { getSticker } from './game/stickers/stickerCatalog'
 import { useGame } from './hooks/useGame'
 
@@ -31,6 +34,9 @@ export default function App() {
     pinSticker,
     setPreferredEdition,
     leaveShop,
+    startBoss,
+    skipBoss,
+    claimChest,
     toggleSound,
   } = useGame({ paused: albumOpen })
   const [albumInitialEditionId, setAlbumInitialEditionId] = useState<
@@ -113,6 +119,25 @@ export default function App() {
             onContinue={continueGame}
             onToggleSound={toggleSound}
             onOpenAlbum={() => openAlbum()}
+          />
+        )}
+
+        {state.phase === 'bossChoice' && (
+          <BossChoiceScreen
+            state={state}
+            onFight={startBoss}
+            onSkip={skipBoss}
+            onToggleSound={toggleSound}
+            onExitGame={exitGame}
+            onOpenAlbum={() => openAlbum()}
+          />
+        )}
+
+        {state.phase === 'bossReward' && state.chest && state.boss && (
+          <ChestReveal
+            chest={state.chest}
+            bossName={getBoss(state.boss.id).name}
+            onClaim={claimChest}
           />
         )}
 

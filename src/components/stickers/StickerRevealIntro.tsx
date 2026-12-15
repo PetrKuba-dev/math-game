@@ -4,7 +4,11 @@ import type { Sticker, StickerEdition } from '../../game/engine/gameTypes'
 import { playSound } from '../../services/sound'
 import { Button } from '../ui/Button'
 import { RatingStars } from './RatingStars'
-import { getRevealStyle, type RevealStyle } from './revealStyles'
+import {
+  buildShakeKeyframes,
+  getRevealStyle,
+  type RevealStyle,
+} from './revealStyles'
 import { StickerImage } from './StickerImage'
 
 type IntroPhase = 'charge' | 'burst' | 'show'
@@ -15,25 +19,7 @@ interface StickerRevealIntroProps {
   onConfirm: () => void
 }
 
-function buildShakeKeyframes(intensity: number, steps = 12) {
-  const x: number[] = []
-  const y: number[] = []
-  const rotate: number[] = []
-  for (let i = 0; i < steps; i++) {
-    const t = i / (steps - 1)
-    const amp = intensity * (2 + t * 6)
-    const sign = i % 2 === 0 ? 1 : -1
-    x.push(sign * amp * (0.4 + Math.sin(i * 2.1) * 0.6))
-    y.push(-sign * amp * (0.3 + Math.cos(i * 1.7) * 0.5))
-    rotate.push(sign * amp * 0.35)
-  }
-  x.push(0)
-  y.push(0)
-  rotate.push(0)
-  return { x, y, rotate }
-}
-
-function GlowBackdrop({
+export function GlowBackdrop({
   style,
   phase,
   reducedMotion,
@@ -109,7 +95,7 @@ function GlowBackdrop({
   )
 }
 
-function Sparkles({
+export function Sparkles({
   color,
   count,
   visible,

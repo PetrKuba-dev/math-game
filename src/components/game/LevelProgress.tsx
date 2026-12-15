@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { isBossLevel } from '../../game/boss/bossConfig'
 import { getLevelWindow, isCommercialLevel } from '../../game/engine/selectors'
 
 interface LevelProgressProps {
@@ -6,6 +7,11 @@ interface LevelProgressProps {
 }
 
 function bubbleTone(level: number, current: number): string {
+  if (isBossLevel(level)) {
+    if (level < current) return 'bg-arcade-red/60 text-white'
+    if (level === current) return 'bg-arcade-red text-white glow-current-boss scale-125 z-10 mx-4'
+    return 'bg-arcade-red text-white'
+  }
   if (level < current) return 'bg-emerald-400/80 text-slate-900'
   if (level === current) return 'bg-arcade-yellow text-slate-900 glow-current scale-125 z-10 mx-4'
   const step = Math.min(4, Math.floor((level - current) / 3))

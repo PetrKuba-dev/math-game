@@ -65,6 +65,42 @@ body {
   }
 }
 
+/* ---- Boss fight ---- */
+
+.boss-backdrop {
+  background: radial-gradient(ellipse at top, #7a1a2e 0%, #3c0b1a 45%, #1a0510 100%);
+}
+
+.glow-boss {
+  box-shadow:
+    0 0 0 2px rgba(239, 71, 111, 0.6),
+    0 10px 32px rgba(239, 71, 111, 0.35),
+    0 8px 28px rgba(0, 0, 0, 0.45);
+  animation: boss-pulse 2.4s ease-in-out infinite;
+}
+
+.glow-current-boss {
+  box-shadow:
+    0 0 0 3px rgba(239, 71, 111, 0.6),
+    0 0 24px 6px rgba(239, 71, 111, 0.5);
+}
+
+@keyframes boss-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(239, 71, 111, 0.45),
+      0 10px 28px rgba(239, 71, 111, 0.25),
+      0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(239, 71, 111, 0.75),
+      0 12px 40px rgba(239, 71, 111, 0.5),
+      0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+}
+
 @keyframes float-soft {
   0%,
   100% {
@@ -106,7 +142,8 @@ body {
     animation: none;
   }
 
-  .glow-boost {
+  .glow-boost,
+  .glow-boss {
     animation: none;
   }
 }

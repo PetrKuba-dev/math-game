@@ -8,8 +8,16 @@ export type GameAction =
   | { type: 'HYDRATE_BEST_LEVEL'; bestLevel: number }
   | { type: 'SET_SOUND'; enabled: boolean }
   | { type: 'START'; seed: number }
-  | { type: 'ANSWER'; value: number | ComparisonSign | string }
+  | {
+      type: 'ANSWER'
+      value: number | ComparisonSign | string
+      /** Randomness for boss effects (the thief's pick). */
+      seed?: number
+    }
   | { type: 'ADVANCE'; seed: number }
+  | { type: 'START_BOSS'; seed: number }
+  | { type: 'SKIP_BOSS'; seed: number }
+  | { type: 'CLAIM_CHEST'; seed: number }
   | { type: 'USE_HINT'; seed: number }
   | { type: 'USE_SKIP'; seed: number }
   | { type: 'USE_POTION' }
