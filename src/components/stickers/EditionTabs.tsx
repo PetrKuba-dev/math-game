@@ -3,7 +3,7 @@ import {
   getEditionProgress,
   isEditionComplete,
 } from '../../game/stickers/collection'
-import { EDITIONS } from '../../game/stickers/stickerCatalog'
+import { BOSS_EDITION_ID, EDITIONS } from '../../game/stickers/stickerCatalog'
 
 interface EditionTabsProps {
   visiblePages: number[]
@@ -42,7 +42,9 @@ export function EditionTabs({
                 : 'w-8 brightness-75 hover:w-10 hover:brightness-95 sm:w-10',
             ].join(' ')}
             style={{
-              background: `linear-gradient(90deg, ${edition.color} 0%, ${edition.color} 60%, ${edition.accent} 140%)`,
+              background: edition.id === BOSS_EDITION_ID 
+                ? 'linear-gradient(90deg,rgba(237, 230, 12, 1) 0%, rgba(237, 38, 12, 1) 25%, rgba(66, 16, 230, 1) 56%, rgba(32, 160, 214, 1) 72%, rgba(32, 214, 59, 1) 100%)' 
+                : `linear-gradient(90deg, ${edition.color} 0%, ${edition.color} 60%, ${edition.accent} 140%)`,
               boxShadow: active
                 ? `0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 10px rgba(0, 0, 0, 0.4)`
                 : undefined,

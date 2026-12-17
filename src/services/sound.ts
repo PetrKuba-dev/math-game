@@ -2,6 +2,9 @@ type SoundName =
   | 'correct'
   | 'wrong'
   | 'coin'
+  | 'coinClink'
+  | 'coinSpend'
+  | 'coinBag'
   | 'heart'
   | 'buy'
   | 'hint'
@@ -22,6 +25,15 @@ type SoundName =
 
 let audioContext: AudioContext | null = null
 let enabled = true
+let activeVoices = 0
+const MAX_VOICES = 10
+const lastPlayedAt = new Map<SoundName, number>()
+const THROTTLE_MS: Partial<Record<SoundName, number>> = {
+  coinClink: 45,
+  coinSpend: 50,
+  coinBag: 180,
+  coin: 60,
+}
 
 function getContext(): AudioContext | null {
   if (!enabled) return null
@@ -42,6 +54,22 @@ function getContext(): AudioContext | null {
   }
 }
 
+function voiceGain(base: number): number {
+  if (activeVoices <= 3) return base
+  if (activeVoices <= 6) return base * 0.7
+  return base * 0.45
+}
+
+function trackVoice(duration: number, delay: number): void {
+  activeVoices += 1
+  window.setTimeout(
+    () => {
+      activeVoices = Math.max(0, activeVoices - 1)
+    },
+    Math.ceil((duration + delay) * 1000) + 30,
+  )
+}
+
 function tone(
   frequency: number,
   duration: number,
@@ -50,19 +78,21 @@ function tone(
   delay = 0,
 ): void {
   const ctx = getContext()
-  if (!ctx) return
+  if (!ctx || activeVoices >= MAX_VOICES) return
   const now = ctx.currentTime + delay
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
+  const level = voiceGain(gainValue)
   osc.type = type
   osc.frequency.setValueAtTime(frequency, now)
   gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.exponentialRampToValueAtTime(gainValue, now + 0.02)
+  gain.gain.exponentialRampToValueAtTime(level, now + 0.02)
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
   osc.connect(gain)
   gain.connect(ctx.destination)
   osc.start(now)
   osc.stop(now + duration + 0.02)
+  trackVoice(duration, delay)
 }
 
 function sweep(
@@ -74,20 +104,32 @@ function sweep(
   delay = 0,
 ): void {
   const ctx = getContext()
-  if (!ctx) return
+  if (!ctx || activeVoices >= MAX_VOICES) return
   const now = ctx.currentTime + delay
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
+  const level = voiceGain(gainValue)
   osc.type = type
   osc.frequency.setValueAtTime(from, now)
   osc.frequency.exponentialRampToValueAtTime(to, now + duration)
   gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.exponentialRampToValueAtTime(gainValue, now + 0.02)
+  gain.gain.exponentialRampToValueAtTime(level, now + 0.02)
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
   osc.connect(gain)
   gain.connect(ctx.destination)
   osc.start(now)
   osc.stop(now + duration + 0.02)
+  trackVoice(duration, delay)
+}
+
+function allowPlay(name: SoundName): boolean {
+  const gap = THROTTLE_MS[name]
+  if (!gap) return true
+  const now = performance.now()
+  const last = lastPlayedAt.get(name) ?? 0
+  if (now - last < gap) return false
+  lastPlayedAt.set(name, now)
+  return true
 }
 
 export function setSoundEnabled(value: boolean): void {
@@ -102,118 +144,199 @@ export function unlockAudio(): void {
   getContext()
 }
 
+
 export function playSound(name: SoundName): void {
   if (!enabled) return
+  if (!allowPlay(name)) return
+
   switch (name) {
+    // --------------------------------------------------
+    // CORE GAMEPLAY
+    // --------------------------------------------------
+
     case 'correct':
-      tone(523.25, 0.12, 'triangle', 0.09)
-      tone(659.25, 0.14, 'triangle', 0.08, 0.1)
-      tone(783.99, 0.18, 'triangle', 0.07, 0.2)
+      // Gentle, rewarding three-note arpeggio
+      tone(587.33, 0.09, 'sine', 0.045)
+      tone(739.99, 0.11, 'triangle', 0.04, 0.085)
+      tone(880, 0.15, 'sine', 0.035, 0.17)
       break
+
     case 'wrong':
-      tone(220, 0.18, 'sawtooth', 0.06)
-      tone(180, 0.22, 'sawtooth', 0.05, 0.12)
+      // Soft descending response, never harsh
+      tone(392, 0.11, 'sine', 0.035)
+      tone(329.63, 0.15, 'triangle', 0.03, 0.1)
       break
-    case 'coin':
-      tone(880, 0.08, 'square', 0.05)
-      tone(1320, 0.1, 'square', 0.04, 0.07)
-      break
+
     case 'heart':
-      tone(300, 0.15, 'sine', 0.07)
-      tone(200, 0.2, 'sine', 0.05, 0.1)
+      // Gentle descending double pulse
+      tone(349.23, 0.12, 'sine', 0.04)
+      tone(261.63, 0.18, 'sine', 0.035, 0.11)
       break
-    case 'buy':
-      tone(440, 0.1, 'triangle', 0.07)
-      tone(660, 0.12, 'triangle', 0.06, 0.08)
-      break
-    case 'hint':
-      // Lightbulb "ping": three quick rising sparkles.
-      tone(988, 0.1, 'sine', 0.06)
-      tone(1319, 0.1, 'sine', 0.055, 0.07)
-      tone(1760, 0.22, 'triangle', 0.05, 0.14)
-      break
-    case 'skip':
-      // Whoosh forward followed by a small landing pip.
-      sweep(260, 1100, 0.18, 'triangle', 0.06)
-      tone(1320, 0.07, 'sine', 0.045, 0.17)
-      break
-    case 'boost':
-      // Golden power-up: rising sweep and bright arpeggio.
-      sweep(300, 900, 0.16, 'sawtooth', 0.035)
-      tone(523.25, 0.1, 'square', 0.045, 0.08)
-      tone(659.25, 0.1, 'square', 0.045, 0.16)
-      tone(783.99, 0.1, 'square', 0.045, 0.24)
-      tone(1046.5, 0.3, 'triangle', 0.065, 0.32)
-      break
-    case 'boostEnd':
-      // Power-down: gentle falling sweep.
-      sweep(880, 220, 0.4, 'triangle', 0.055)
-      tone(330, 0.2, 'sine', 0.04, 0.3)
-      break
-    case 'potion':
-      // Heartbeat "thump-thump" followed by a warm healing chime.
-      tone(110, 0.14, 'sine', 0.14)
-      tone(90, 0.16, 'sine', 0.12, 0.17)
-      tone(659.25, 0.16, 'sine', 0.06, 0.4)
-      tone(880, 0.16, 'triangle', 0.055, 0.5)
-      tone(1318.5, 0.3, 'sine', 0.05, 0.6)
-      break
+
     case 'gameOver':
-      tone(392, 0.2, 'triangle', 0.07)
-      tone(349, 0.22, 'triangle', 0.06, 0.15)
-      tone(294, 0.35, 'triangle', 0.05, 0.3)
+      // Calm, melancholic descending melody
+      tone(440, 0.17, 'sine', 0.045)
+      tone(392, 0.19, 'triangle', 0.04, 0.17)
+      tone(329.63, 0.24, 'sine', 0.035, 0.34)
+      tone(293.66, 0.38, 'triangle', 0.03, 0.55)
       break
-    case 'sticker':
-      tone(660, 0.08, 'sine', 0.07)
-      tone(880, 0.1, 'triangle', 0.06, 0.07)
-      tone(1175, 0.14, 'triangle', 0.05, 0.14)
+
+    // --------------------------------------------------
+    // COINS & ECONOMY
+    // --------------------------------------------------
+
+    case 'coinClink': {
+      // Tiny, soft metallic sparkle
+      const jitter = Math.random() * 18
+      tone(1174.66 + jitter, 0.045, 'sine', 0.022)
+      tone(1567.98 + jitter, 0.075, 'sine', 0.018, 0.035)
       break
-    case 'edition':
-      tone(523.25, 0.12, 'triangle', 0.08)
-      tone(659.25, 0.14, 'triangle', 0.07, 0.1)
-      tone(783.99, 0.16, 'triangle', 0.07, 0.2)
-      tone(1046.5, 0.28, 'triangle', 0.06, 0.32)
+    }
+
+    case 'coin':
+      // Slightly richer coin reward
+      tone(783.99, 0.065, 'sine', 0.032)
+      tone(1046.5, 0.085, 'triangle', 0.028, 0.045)
+      tone(1318.51, 0.11, 'sine', 0.022, 0.09)
       break
-    case 'revealCharge':
-      tone(180, 0.35, 'sawtooth', 0.035)
-      tone(240, 0.4, 'sawtooth', 0.04, 0.25)
-      tone(320, 0.45, 'triangle', 0.045, 0.55)
-      tone(420, 0.5, 'triangle', 0.05, 0.9)
+
+    case 'coinSpend':
+      // Soft downward coin movement
+      tone(880, 0.06, 'sine', 0.025)
+      sweep(1046.5, 659.25, 0.16, 'sine', 0.028, 0.045)
       break
-    case 'revealBurst':
-      tone(880, 0.08, 'square', 0.08)
-      tone(1175, 0.12, 'triangle', 0.07, 0.05)
-      tone(1568, 0.18, 'triangle', 0.06, 0.12)
-      tone(2093, 0.22, 'sine', 0.04, 0.2)
+
+    case 'coinBag':
+      // A handful of coins falling into a bag
+      tone(392, 0.09, 'sine', 0.035)
+      tone(783.99, 0.07, 'triangle', 0.027, 0.075)
+      tone(987.77, 0.08, 'sine', 0.025, 0.13)
+      tone(1174.66, 0.12, 'triangle', 0.023, 0.19)
+      tone(1567.98, 0.17, 'sine', 0.018, 0.26)
       break
-    case 'bossStart':
-      // Low drum rumble and a menacing falling horn.
-      tone(98, 0.25, 'sawtooth', 0.07)
-      tone(98, 0.25, 'sawtooth', 0.07, 0.3)
-      sweep(330, 165, 0.6, 'square', 0.05, 0.6)
-      break
-    case 'bossHit':
-      // Punchy impact.
-      sweep(520, 120, 0.16, 'square', 0.07)
-      tone(80, 0.18, 'sine', 0.14, 0.02)
-      break
-    case 'bossHeal':
-      // Slimy rising wobble.
-      sweep(180, 420, 0.3, 'triangle', 0.06)
-      sweep(220, 520, 0.3, 'triangle', 0.045, 0.15)
-      break
-    case 'bossDefeat':
-      // Falling boss, then a victory fanfare.
-      sweep(400, 70, 0.5, 'sawtooth', 0.06)
-      tone(523.25, 0.12, 'square', 0.05, 0.55)
-      tone(659.25, 0.12, 'square', 0.05, 0.67)
-      tone(783.99, 0.12, 'square', 0.05, 0.79)
-      tone(1046.5, 0.4, 'triangle', 0.07, 0.91)
-      break
+
     case 'steal':
-      // Quick sneaky swipe away.
-      tone(988, 0.06, 'square', 0.04)
-      sweep(1200, 300, 0.25, 'triangle', 0.06, 0.06)
+      // Playful downward swoop
+      sweep(880, 440, 0.2, 'sine', 0.035)
+      tone(392, 0.1, 'triangle', 0.025, 0.17)
+      break
+
+    // --------------------------------------------------
+    // SHOP & ITEMS
+    // --------------------------------------------------
+
+    case 'buy':
+      // Friendly confirmation
+      tone(523.25, 0.09, 'sine', 0.04)
+      tone(659.25, 0.13, 'triangle', 0.035, 0.08)
+      break
+
+    case 'hint':
+      // Light, clear magical hint
+      tone(783.99, 0.09, 'sine', 0.032)
+      tone(987.77, 0.11, 'sine', 0.03, 0.08)
+      tone(1174.66, 0.17, 'triangle', 0.027, 0.16)
+      break
+
+    case 'skip':
+      // Quick ascending glide
+      sweep(392, 783.99, 0.16, 'sine', 0.035)
+      tone(987.77, 0.09, 'triangle', 0.025, 0.14)
+      break
+
+    case 'boost':
+      // Magical power activation
+      sweep(392, 783.99, 0.2, 'triangle', 0.03)
+      tone(523.25, 0.1, 'sine', 0.025, 0.12)
+      tone(659.25, 0.11, 'triangle', 0.027, 0.2)
+      tone(783.99, 0.18, 'sine', 0.025, 0.29)
+      break
+
+    case 'boostEnd':
+      // Soft descending magical fade
+      sweep(783.99, 392, 0.32, 'sine', 0.03)
+      tone(329.63, 0.18, 'triangle', 0.022, 0.27)
+      break
+
+    case 'potion':
+      // Bubbling, sparkling potion
+      tone(261.63, 0.12, 'sine', 0.035)
+      sweep(330, 523.25, 0.22, 'sine', 0.025, 0.12)
+      tone(659.25, 0.13, 'triangle', 0.025, 0.3)
+      tone(987.77, 0.19, 'sine', 0.02, 0.43)
+      tone(1174.66, 0.23, 'triangle', 0.018, 0.55)
+      break
+
+    // --------------------------------------------------
+    // STICKERS & COLLECTION
+    // --------------------------------------------------
+
+    case 'sticker':
+      // Small, delightful collectible reward
+      tone(659.25, 0.08, 'sine', 0.035)
+      tone(880, 0.1, 'triangle', 0.032, 0.07)
+      tone(1046.5, 0.16, 'sine', 0.028, 0.14)
+      break
+
+    case 'edition':
+      // More special version of sticker reward
+      tone(523.25, 0.11, 'sine', 0.04)
+      tone(659.25, 0.12, 'triangle', 0.035, 0.1)
+      tone(783.99, 0.13, 'sine', 0.033, 0.2)
+      tone(1046.5, 0.2, 'triangle', 0.03, 0.31)
+      tone(1318.51, 0.28, 'sine', 0.022, 0.45)
+      break
+
+    case 'revealCharge':
+      // Gentle rising magical anticipation
+      sweep(220, 330, 0.35, 'sine', 0.022)
+      sweep(293.66, 440, 0.4, 'triangle', 0.023, 0.25)
+      sweep(392, 587.33, 0.42, 'sine', 0.025, 0.55)
+      tone(783.99, 0.2, 'triangle', 0.022, 0.88)
+      break
+
+    case 'revealBurst':
+      // Sparkling reveal, brighter but still soft
+      tone(783.99, 0.09, 'sine', 0.035)
+      tone(987.77, 0.12, 'triangle', 0.032, 0.06)
+      tone(1174.66, 0.15, 'sine', 0.028, 0.13)
+      tone(1567.98, 0.22, 'triangle', 0.022, 0.22)
+      break
+
+    // --------------------------------------------------
+    // BOSS EVENTS
+    // --------------------------------------------------
+
+      case 'bossStart':
+      // Ominous boss entrance: dark, mysterious and threatening
+      tone(110, 0.35, 'sine', 0.055)
+      sweep(146.83, 98, 0.65, 'triangle', 0.045, 0.2)
+      tone(155.56, 0.4, 'sine', 0.035, 0.55)
+      sweep(220, 110, 0.55, 'triangle', 0.04, 0.85)
+      tone(82.41, 0.5, 'sine', 0.05, 1.15)
+      tone(164.81, 0.45, 'triangle', 0.025, 1.2)
+      break
+
+    case 'bossHit':
+      // Soft impact with a low rounded body
+      sweep(440, 196, 0.13, 'triangle', 0.04)
+      tone(130.81, 0.12, 'sine', 0.045, 0.02)
+      break
+
+    case 'bossHeal':
+      // Gentle restorative ascending tones
+      sweep(261.63, 392, 0.22, 'sine', 0.035)
+      sweep(329.63, 523.25, 0.24, 'triangle', 0.03, 0.14)
+      tone(659.25, 0.18, 'sine', 0.025, 0.3)
+      break
+
+    case 'bossDefeat':
+      // Defeat followed by a warm victory melody
+      sweep(392, 130.81, 0.3, 'sine', 0.04)
+      tone(523.25, 0.12, 'sine', 0.035, 0.38)
+      tone(659.25, 0.13, 'triangle', 0.032, 0.5)
+      tone(783.99, 0.16, 'sine', 0.03, 0.62)
+      tone(1046.5, 0.3, 'triangle', 0.025, 0.77)
       break
   }
 }

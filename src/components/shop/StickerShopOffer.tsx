@@ -19,7 +19,7 @@ interface StickerShopOfferProps {
   coins: number
   collection: CollectionState
   buyingDisabled: boolean
-  onBuy: (stickerId: string) => void
+  onBuy: (stickerId: string, button: HTMLButtonElement) => void
   onOpenAlbum: () => void
 }
 
@@ -80,7 +80,7 @@ export function StickerShopOffer({
                           : `Koupit samolepku za ${sticker.price} mincí`
                       }
                       disabled={owned || !canAfford || buyingDisabled}
-                      onClick={() => onBuy(stickerId)}
+                      onClick={(event) => onBuy(stickerId, event.currentTarget)}
                     >
                       {owned ? 'Získáno ✓' : `🪙 ${sticker.price}`}
                     </Button>

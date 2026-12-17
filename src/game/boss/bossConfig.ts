@@ -85,7 +85,7 @@ export const BOSSES: readonly BossDef[] = [
     hp: 4,
     difficultyBonus: 0,
     correctGivesCoins: false,
-    onWrong: { playerHearts: 1, bossHp: 0, steal: true },
+    onWrong: { playerHearts: 0, bossHp: 0, steal: true },
   },
 ]
 

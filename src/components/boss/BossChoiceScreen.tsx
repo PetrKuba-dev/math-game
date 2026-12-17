@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import type { GameState } from '../../game/engine/gameTypes'
 import { getTotalProgress } from '../../game/stickers/collection'
-import { CoinsDisplay } from '../game/CoinsDisplay'
+import { CoinWallet } from '../coins/CoinWallet'
 import { HeartsDisplay } from '../game/HeartsDisplay'
 import { AlbumButton } from '../stickers/AlbumButton'
 import { ExitGameButton } from '../ui/ExitGameButton'
@@ -37,7 +37,7 @@ export function BossChoiceScreen({
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="w-full max-w-2xl rounded-3xl bg-black/35 px-5 py-8 glow-soft sm:px-8 sm:py-10"
+        className="w-full max-w-2xl rounded-3xl pb-0 bg-black/35 px-5 py-8 glow-soft sm:px-8 sm:py-10"
       >
         <h1 className="text-3xl font-bold text-arcade-yellow sm:text-4xl">
           Level {state.level} hotov!
@@ -48,7 +48,6 @@ export function BossChoiceScreen({
 
         <div className="mt-4 flex items-center justify-center gap-4">
           <HeartsDisplay hearts={state.hearts} />
-          <CoinsDisplay coins={state.coins} />
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -68,6 +67,8 @@ export function BossChoiceScreen({
           />
         </div>
       </motion.div>
+
+      <CoinWallet coins={state.coins} variant="floor" />
     </div>
   )
 }

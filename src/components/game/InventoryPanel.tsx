@@ -13,7 +13,7 @@ const ROWS = [INVENTORY_ITEMS.slice(0, 2), INVENTORY_ITEMS.slice(2, 4)]
 
 export function InventoryPanel({ state, onUse }: InventoryPanelProps) {
   return (
-    <aside className="hidden w-full self-start lg:block lg:w-56">
+    <aside className="w-full">
       <section className="shop-shelf-unit">
         <div className="mb-3 flex justify-center">
           <h2

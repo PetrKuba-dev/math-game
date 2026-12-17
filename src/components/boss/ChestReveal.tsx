@@ -2,7 +2,10 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import type { ChestReward } from '../../game/engine/gameTypes'
 import { playSound } from '../../services/sound'
+import { setCoinAnchor } from '../coins/coinFx'
 import { INVENTORY_ITEMS } from '../game/inventoryItems'
+import { getSticker } from '../../game/stickers/stickerCatalog'
+import { RatingStars } from '../stickers/RatingStars'
 import { buildShakeKeyframes, getRevealStyle } from '../stickers/revealStyles'
 import { StickerImage } from '../stickers/StickerImage'
 import { GlowBackdrop, Sparkles } from '../stickers/StickerRevealIntro'
@@ -25,6 +28,8 @@ export function ChestReveal({ chest, bossName, onClaim }: ChestRevealProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [phase, setPhase] = useState<ChestPhase>('closed')
   const [claimed, setClaimed] = useState(false)
+  const sticker = chest.kind === 'sticker' ? getSticker(chest.stickerId) : undefined
+  const glowStyle = sticker ? getRevealStyle(sticker.rating) : GLOW_STYLE
   const shake = useMemo(() => buildShakeKeyframes(GLOW_STYLE.shakeIntensity), [])
 
   useEffect(() => {
@@ -33,12 +38,7 @@ export function ChestReveal({ chest, bossName, onClaim }: ChestRevealProps) {
     const timer = window.setTimeout(
       () => {
         playSound('revealBurst')
-        if (chest.kind === 'sticker') {
-          setClaimed(true)
-          onClaim()
-        } else {
-          setPhase('open')
-        }
+        setPhase('open')
       },
       reducedMotion ? 0 : OPENING_MS,
     )
@@ -48,6 +48,14 @@ export function ChestReveal({ chest, bossName, onClaim }: ChestRevealProps) {
   const claim = () => {
     if (claimed) return
     setClaimed(true)
+    setCoinAnchor(
+      new DOMRect(
+        window.innerWidth * 0.5 - 40,
+        window.innerHeight * 0.42 - 40,
+        80,
+        80,
+      ),
+    )
     onClaim()
   }
 
@@ -66,20 +74,24 @@ export function ChestReveal({ chest, bossName, onClaim }: ChestRevealProps) {
           </h1>
           <p className="mt-1 h-6 text-white/70">
             {phase === 'closed' && 'Klikni na truhlu a otevři ji.'}
-            {phase === 'open' && 'V truhle bylo:'}
+            {phase === 'open' && (sticker ? 'V truhle byla samolepka:' : 'V truhle bylo:')}
           </p>
         </div>
 
         <div className="relative flex size-64 items-center justify-center sm:size-80">
-          {phase === 'open' && chest.kind !== 'sticker' ? (
+          {phase === 'open' ? (
             <>
-              <GlowBackdrop style={GLOW_STYLE} phase="show" reducedMotion={reducedMotion} />
+              <GlowBackdrop style={glowStyle} phase="show" reducedMotion={reducedMotion} />
               <Sparkles
-                color={GLOW_STYLE.glow.particleColor}
-                count={4 + GLOW_STYLE.glow.rayCount}
+                color={glowStyle.glow.particleColor}
+                count={4 + glowStyle.glow.rayCount}
                 visible={!reducedMotion}
               />
-              <ChestContents chest={chest} />
+              {chest.kind === 'sticker' ? (
+                sticker && <StickerContents sticker={sticker} />
+              ) : (
+                <ChestContents chest={chest} />
+              )}
             </>
           ) : (
             <motion.button
@@ -111,11 +123,30 @@ export function ChestReveal({ chest, bossName, onClaim }: ChestRevealProps) {
             transition={{ delay: 0.3 }}
           >
             <Button size="lg" variant="success" disabled={claimed} onClick={claim}>
-              Do obchodu
+              {sticker ? 'Přidat do alba' : 'Do obchodu'}
             </Button>
           </motion.div>
         )}
       </div>
+    </motion.div>
+  )
+}
+
+function StickerContents({ sticker }: { sticker: NonNullable<ReturnType<typeof getSticker>> }) {
+  return (
+    <motion.div
+      initial={{ scale: 0.3, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 14 }}
+      className="relative z-10 flex flex-col items-center gap-2 font-bold drop-shadow-lg"
+    >
+      <RatingStars rating={sticker.rating} />
+      <StickerImage
+        src={sticker.image}
+        alt={sticker.name}
+        className="size-40 drop-shadow-2xl sm:size-52"
+      />
+      <span className="text-xl text-white">{sticker.name}</span>
     </motion.div>
   )
 }

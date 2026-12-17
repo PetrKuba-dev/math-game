@@ -10,7 +10,7 @@ interface ShopItemProps {
   price: number
   discounted?: boolean
   warning?: string | null
-  onBuy: () => void
+  onBuy: (button: HTMLButtonElement) => void
 }
 
 export function ShopItemCard({
@@ -29,7 +29,7 @@ export function ShopItemCard({
           variant="success"
           className="min-w-24"
           disabled={!canAfford}
-          onClick={onBuy}
+          onClick={(event) => onBuy(event.currentTarget)}
         >
           {discounted ? (
             <span className="flex items-center gap-2">

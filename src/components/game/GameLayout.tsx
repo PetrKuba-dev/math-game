@@ -2,12 +2,13 @@ import { motion, useAnimationControls } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import type { ComparisonSign, GameState, InventoryItemId } from '../../game/engine/gameTypes'
 import { getTotalProgress } from '../../game/stickers/collection'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { AlbumButton } from '../stickers/AlbumButton'
 import { PinnedSticker } from '../stickers/PinnedSticker'
 import { ExitGameButton } from '../ui/ExitGameButton'
 import { SoundToggle } from '../ui/SoundToggle'
+import { CoinWallet } from '../coins/CoinWallet'
 import { BoostBar } from './BoostBar'
-import { CoinsDisplay } from './CoinsDisplay'
 import { FeedbackOverlay } from './FeedbackOverlay'
 import { HeartsDisplay } from './HeartsDisplay'
 import { InventoryDrawer } from './InventoryDrawer'
@@ -37,6 +38,7 @@ export function GameLayout({
   onOpenAlbum,
 }: GameLayoutProps) {
   const [inventoryOpen, setInventoryOpen] = useState(false)
+  const isLg = useMediaQuery('(min-width: 1024px)')
   const progress = getTotalProgress(state.collection)
 
   useEffect(() => {
@@ -98,7 +100,7 @@ export function GameLayout({
       <div className="items-center justify-center lg:justify-between gap-3 flex flex-row ">
         <HeartsDisplay hearts={state.hearts} className="hidden lg:flex"/>
         <LevelProgress level={state.level} />
-        <CoinsDisplay coins={state.coins} className="hidden lg:flex"/>
+        <div className="hidden lg:block lg:w-24" aria-hidden />
       </div>
 
       <div
@@ -114,7 +116,7 @@ export function GameLayout({
             boss ? 'glow-boss' : boostActive ? 'glow-boost' : 'glow-soft',
           ].join(' ')}
         >
-          <PinnedSticker stickerId={state.collection.pinnedStickerId} />
+          <PinnedSticker stickerId={state.collection.pinnedStickerId} size={boss ? 'sm' : 'md'} />
           {state.task && (
             <MathTask
               task={state.task}
@@ -132,12 +134,15 @@ export function GameLayout({
           <BoostBar remainingMs={state.boostRemainingMs} />
         </section>
 
-        <InventoryPanel state={state} onUse={onUseItem} />
+        <div className="hidden lg:h-full lg:flex lg:w-56 lg:flex-col lg:gap-4 lg:justify-between">
+          <InventoryPanel state={state} onUse={onUseItem} />
+          {isLg && <CoinWallet coins={state.coins} variant="column" />}
+        </div>
       </div>
 
-      <div className="items-center justify-between gap-3 flex">
-        <HeartsDisplay hearts={state.hearts} className="flex lg:hidden"/>
-        <CoinsDisplay coins={state.coins} className="flex lg:hidden"/>
+      <div className="flex items-center justify-between gap-3 lg:hidden">
+        <HeartsDisplay hearts={state.hearts} className="flex"/>
+        {!isLg && <CoinWallet coins={state.coins} variant="compact" />}
       </div>
 
       <InventoryDrawer

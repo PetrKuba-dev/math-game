@@ -25,11 +25,11 @@ export function InventoryItemButton({
       whileTap={usable ? { scale: 0.9 } : undefined}
       whileHover={usable ? { y: -2 } : undefined}
       onClick={() => onUse(item.id)}
-      className="cursor-pointer relative mx-auto flex aspect-square w-full max-w-24 items-center justify-center rounded-2xl disabled:cursor-not-allowed"
+      className="cursor-pointer relative mx-auto flex aspect-square max-w-24 items-center justify-center rounded-2xl disabled:cursor-not-allowed"
     >
       <span
         className={[
-          `flex h-full w-full items-center justify-center rounded-2xl text-4xl ring-2 sm:text-5xl bg-linear-to-b ${item.tone}`,
+          `flex h-full w-full items-center justify-center rounded-2xl text-4xl ring-2 p-2 sm:text-4xl bg-linear-to-b ${item.tone}`,
           usable
             ? `shadow-lg`
             : 'bg-white/5 ring-white/10 opacity-55',

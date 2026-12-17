@@ -700,7 +700,7 @@ describe('boss fight', () => {
     expect(shop.chest).toBeNull()
   })
 
-  it('claiming a sticker chest adds the sticker and starts its reveal', () => {
+  it('claiming a sticker chest adds the sticker and queues only the album insert', () => {
     const sticker = getStickersForEdition(BOSS_EDITION_ID)[0]!
     const reward: GameState = {
       ...fighting('giant', { boss: { id: 'giant', hp: 0, maxHp: 5 } }),
@@ -712,5 +712,6 @@ describe('boss fight', () => {
     expect(shop.phase).toBe('shop')
     expect(shop.collection.ownedStickerIds).toContain(sticker.id)
     expect(shop.stickerReveal?.stickerId).toBe(sticker.id)
+    expect(shop.stickerReveal?.skipIntro).toBe(true)
   })
 })

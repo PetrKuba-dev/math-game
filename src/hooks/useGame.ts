@@ -23,6 +23,7 @@ import {
   saveSoundEnabled,
   serializeRunFromState,
 } from '../services/storage'
+import { resetCoinFx } from '../components/coins/coinFx'
 import {
   playSound,
   setSoundEnabled,
@@ -93,11 +94,18 @@ export function useGame(options: { paused?: boolean } = {}) {
         playSound('gameOver')
       }
     }
-    if (state.phase === 'bossReward' && prevPhase.current !== 'bossReward') {
-      playSound('bossDefeat')
-    }
     prevPhase.current = state.phase
   }, [state.phase, state.bestLevel])
+
+  // Boss defeat sound: play right when the boss loses its last heart.
+  const prevBossHp = useRef<number | null>(state.boss?.hp ?? null)
+  useEffect(() => {
+    const hp = state.boss?.hp ?? null
+    if (prevBossHp.current !== null && prevBossHp.current > 0 && hp === 0) {
+      playSound('bossDefeat')
+    }
+    prevBossHp.current = hp
+  }, [state.boss?.hp])
 
   useEffect(() => {
     return () => {
@@ -161,6 +169,7 @@ export function useGame(options: { paused?: boolean } = {}) {
     clearRunCheckpoint()
     setSavedLevel(null)
     lastSavedKey.current = ''
+    resetCoinFx()
     safeDispatch({ type: 'START', seed: nextSeed() })
   }, [safeDispatch, savedLevel])
 
@@ -171,6 +180,7 @@ export function useGame(options: { paused?: boolean } = {}) {
       return
     }
     lastSavedKey.current = `${checkpoint.phase}-${checkpoint.level}`
+    resetCoinFx()
     safeDispatch({ type: 'CONTINUE', checkpoint })
   }, [safeDispatch])
 
@@ -188,6 +198,7 @@ export function useGame(options: { paused?: boolean } = {}) {
       setSavedLevel(null)
     }
     lastSavedKey.current = ''
+    resetCoinFx()
     safeDispatch({ type: 'EXIT_TO_START' })
   }, [safeDispatch])
 
@@ -207,7 +218,6 @@ export function useGame(options: { paused?: boolean } = {}) {
       if (correct) {
         playSound('correct')
         if (bossDef) playSound('bossHit')
-        if (!bossDef || bossDef.correctGivesCoins) playSound('coin')
       } else {
         playSound('wrong')
         if (!bossDef || bossDef.onWrong.playerHearts > 0) playSound('heart')
@@ -218,9 +228,12 @@ export function useGame(options: { paused?: boolean } = {}) {
       if (advanceTimer.current !== null) {
         window.clearTimeout(advanceTimer.current)
       }
-      const delay = correct
-        ? gameConfig.timing.feedbackCorrectMs
-        : gameConfig.timing.feedbackWrongMs
+      const finalBossHit = correct && state.boss !== null && state.boss.hp <= 1
+      const delay = finalBossHit
+        ? gameConfig.timing.bossDefeatMs
+        : correct
+          ? gameConfig.timing.feedbackCorrectMs
+          : gameConfig.timing.feedbackWrongMs
       advanceTimer.current = window.setTimeout(() => {
         dispatch({ type: 'ADVANCE', seed: nextSeed() })
       }, delay)

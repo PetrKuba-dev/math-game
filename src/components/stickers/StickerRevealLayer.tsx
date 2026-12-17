@@ -61,8 +61,14 @@ function RevealSequence({
   onAddToAlbum: (editionId: string) => void
   onComplete: () => void
 }) {
-  const [phase, setPhase] = useState<Phase>('intro')
-  const [albumInsertStarted, setAlbumInsertStarted] = useState(false)
+  const skipIntro = reveal.skipIntro === true
+  const [phase, setPhase] = useState<Phase>(skipIntro ? 'highlight' : 'intro')
+  const [albumInsertStarted, setAlbumInsertStarted] = useState(skipIntro)
+
+  useEffect(() => {
+    if (skipIntro) onAddToAlbum(reveal.editionId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [target, setTarget] = useState<{
     x: number
     y: number

@@ -14,13 +14,13 @@ interface EditionDef {
   color: string
   accent: string
   icon: string
-  prices: number[]
+  prices: (number | null)[]
   ratings: number[]
-  unlockLevels: number[]
+  unlockLevels: number[] | null
   stickers: StickerDef[]
 }
 
-export const BOSS_EDITION_ID = 'bosses'
+export const BOSS_EDITION_ID = 'multi'
 
 const TIER_A_PRICES = [8, 8, 10, 12, 14, 16, 18, 20, 24, 28]
 // const TIER_B_PRICES = [10, 12, 14, 16, 18, 22, 26, 30, 34, 40]
@@ -31,7 +31,7 @@ const TIER_D_PRICES = [20, 24, 28, 34, 40, 48, 56, 66, 76, 90]
 const TIER_A_RATINGS = [1, 1, 1, 1, 1, 2, 2, 2, 2, 3]
 // const TIER_B_RATINGS = [1, 1, 1, 2, 2, 2, 2, 2, 3, 3]
 // const TIER_C_RATINGS = [1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
-const TIER_D_RATINGS = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3]
+// const TIER_D_RATINGS = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3]
 
 // const TIER_A_UNLOCK_BASE = 10
 // const TIER_B_UNLOCK_BASE = 20
@@ -297,25 +297,25 @@ const EDITION_DEFS: EditionDef[] = [
   {
     // Only from boss chests, never offered in the shop.
     id: BOSS_EDITION_ID,
-    name: 'Poklady bossů',
-    description: 'Jen z truhel poražených bossů',
+    name: '?',
+    description: '',
     color: '#8B1E2D',
     accent: '#FFD166',
-    icon: '👑',
-    prices: TIER_D_PRICES,
-    ratings: TIER_D_RATINGS,
-    unlockLevels: unlockLevelsFrom(0),
+    icon: '❔',
+    prices: [null, null, null, null, null, null, null, null, null, null],
+    ratings: [3,3,3,3,3,3,3,3,3,3],
+    unlockLevels: null,
     stickers: [
-      { index: 0, slug: 'boss_01', name: 'Boss 1'},
-      { index: 1, slug: 'boss_02', name: 'Boss 2'},
-      { index: 2, slug: 'boss_03', name: 'Boss 3'},
-      { index: 3, slug: 'boss_04', name: 'Boss 4'},
-      { index: 4, slug: 'boss_05', name: 'Boss 5'},
-      { index: 5, slug: 'boss_06', name: 'Boss 6'},
-      { index: 6, slug: 'boss_07', name: 'Boss 7'},
-      { index: 7, slug: 'boss_08', name: 'Boss 8'},
-      { index: 8, slug: 'boss_09', name: 'Boss 9'},
-      { index: 9, slug: 'boss_10', name: 'Boss 10'},
+      { index: 0, slug: 'choala', name: 'Choala'},
+      { index: 1, slug: 'jeledyl', name: 'Jeledýl'},
+      { index: 2, slug: 'klorafa', name: 'Klorafa'},
+      { index: 3, slug: 'kravlik', name: 'Krávlík'},
+      { index: 4, slug: 'levochod', name: 'Levochod'},
+      { index: 5, slug: 'multiliska', name: 'Multiliška'},
+      { index: 6, slug: 'nosozela', name: 'Nosozela'},
+      { index: 7, slug: 'pejseduza', name: 'Pejsedůza'},
+      { index: 8, slug: 'slonocka', name: 'Slonočka'},
+      { index: 9, slug: 'zelvolecnik', name: 'Želvolečník'},
     ],
   },
 ]
@@ -336,7 +336,7 @@ function buildCatalog(): { editions: StickerEdition[]; stickers: Sticker[] } {
         image: `/stickers/${def.id}/${entry.slug}.webp`,
         price: def.prices[entry.index ?? index]!,
         rating: def.ratings[entry.index ?? index]! as StickerRating,
-        unlockAtLevel: def.unlockLevels[index]!,
+        unlockAtLevel: def.unlockLevels?.[index] ?? 0,
         scale: entry.scale ?? 1,
       })
     })

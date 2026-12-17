@@ -60,8 +60,17 @@ export function FeedbackOverlay({ feedback, bossName }: FeedbackOverlayProps) {
           <div className="mt-2 text-base sm:text-lg">{bossName} −1 ❤️</div>
         )}
         {feedback.correct && feedback.earnedCoins > 0 && (
-          <div className="mt-2 text-lg text-arcade-yellow sm:text-xl">
-            +{feedback.earnedCoins} 🪙
+          <div
+            data-coin-source
+            className="mt-2 text-lg text-arcade-yellow sm:text-xl"
+          >
+            +{feedback.earnedCoins}{' '}
+            <img
+              src="/coins/coin.svg"
+              alt=""
+              className="inline-block size-5 align-[-0.15em] sm:size-6"
+              draggable={false}
+            />
             {feedback.boosted ? (
               <span className="ml-1 font-extrabold text-arcade-orange">2x</span>
             ) : null}

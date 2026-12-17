@@ -574,6 +574,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             stickerId: sticker.id,
             editionId: sticker.editionId,
             completedEditionId: purchased.completedEditionId,
+            skipIntro: true,
           },
         }
       }

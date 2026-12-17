@@ -187,4 +187,6 @@ export interface StickerReveal {
   stickerId: string
   editionId: string
   completedEditionId: string | null
+  /** The reveal was already shown (e.g. in the chest); only play the album insert. */
+  skipIntro?: boolean
 }
