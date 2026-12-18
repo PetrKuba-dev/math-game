@@ -41,27 +41,40 @@ body {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
+/*
+ * Pulzující záře: box-shadow se neanimuje (repaint každý snímek).
+ * Základní stín je statický, pulz zajišťuje opacity na ::after
+ * (běží na compositoru). Vnější box-shadow pseudoelementu je ořezán
+ * uvnitř border-boxu, takže nezakrývá obsah.
+ */
 .glow-boost {
+  position: relative;
   box-shadow:
-    0 0 0 2px rgba(255, 209, 102, 0.55),
-    0 10px 32px rgba(255, 209, 102, 0.35),
+    0 0 0 2px rgba(255, 209, 102, 0.45),
+    0 10px 28px rgba(255, 209, 102, 0.28),
     0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.glow-boost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px rgba(255, 209, 102, 0.7),
+    0 12px 36px rgba(255, 209, 102, 0.5);
+  opacity: 0;
   animation: boost-pulse 1.8s ease-in-out infinite;
 }
 
 @keyframes boost-pulse {
   0%,
   100% {
-    box-shadow:
-      0 0 0 2px rgba(255, 209, 102, 0.45),
-      0 10px 28px rgba(255, 209, 102, 0.28),
-      0 8px 28px rgba(0, 0, 0, 0.35);
+    opacity: 0;
   }
   50% {
-    box-shadow:
-      0 0 0 3px rgba(255, 209, 102, 0.7),
-      0 12px 36px rgba(255, 209, 102, 0.5),
-      0 8px 28px rgba(0, 0, 0, 0.35);
+    opacity: 1;
   }
 }
 
@@ -72,10 +85,23 @@ body {
 }
 
 .glow-boss {
+  position: relative;
   box-shadow:
-    0 0 0 2px rgba(239, 71, 111, 0.6),
-    0 10px 32px rgba(239, 71, 111, 0.35),
+    0 0 0 2px rgba(239, 71, 111, 0.45),
+    0 10px 28px rgba(239, 71, 111, 0.25),
     0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.glow-boss::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px rgba(239, 71, 111, 0.75),
+    0 12px 40px rgba(239, 71, 111, 0.5);
+  opacity: 0;
   animation: boss-pulse 2.4s ease-in-out infinite;
 }
 
@@ -88,16 +114,10 @@ body {
 @keyframes boss-pulse {
   0%,
   100% {
-    box-shadow:
-      0 0 0 2px rgba(239, 71, 111, 0.45),
-      0 10px 28px rgba(239, 71, 111, 0.25),
-      0 8px 28px rgba(0, 0, 0, 0.45);
+    opacity: 0;
   }
   50% {
-    box-shadow:
-      0 0 0 3px rgba(239, 71, 111, 0.75),
-      0 12px 40px rgba(239, 71, 111, 0.5),
-      0 8px 28px rgba(0, 0, 0, 0.45);
+    opacity: 1;
   }
 }
 
@@ -142,8 +162,8 @@ body {
     animation: none;
   }
 
-  .glow-boost,
-  .glow-boss {
+  .glow-boost::after,
+  .glow-boss::after {
     animation: none;
   }
 
