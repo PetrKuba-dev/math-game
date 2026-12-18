@@ -459,6 +459,45 @@ body {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+
+/* Sticker detail in the album: compositor-only entrance (opacity + transform). */
+@keyframes album-detail-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes album-detail-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.album-detail-in {
+  animation: album-detail-in 180ms ease-out both;
+}
+
+.album-detail-out {
+  animation: album-detail-out 100ms ease-in both;
+}
+
+/* Keep a (near-)instant animation so `animationend` still fires and unmounts the detail. */
+@media (prefers-reduced-motion: reduce) {
+  .album-detail-in,
+  .album-detail-out {
+    animation-duration: 1ms;
+  }
+}
 /* ---- Shop room ---- */
 
 .shop-room {

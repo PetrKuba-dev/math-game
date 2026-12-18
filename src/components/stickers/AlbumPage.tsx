@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useState } from 'react'
 import type { CollectionState } from '../../game/engine/gameTypes'
 import {
   ALBUM_FIELD_ASPECT,
@@ -14,6 +15,7 @@ import {
   getStickersForEdition,
 } from '../../game/stickers/stickerCatalog'
 import { AlbumSticker } from './AlbumSticker'
+import { AlbumStickerDetail } from './AlbumStickerDetail'
 
 export type AlbumPageSide = 'left' | 'right' | 'single'
 
@@ -50,6 +52,8 @@ export function AlbumPage({
   onPin,
   registerSlotRef,
 }: AlbumPageProps) {
+  // The detail stays mounted after deselecting so its exit animation can play.
+  const [detailId, setDetailId] = useState<string | null>(null)
   const edition = getEdition(editionId)
   if (!edition) return null
 
@@ -57,7 +61,16 @@ export function AlbumPage({
   const progress = getEditionProgress(collection, editionId)
   const complete = isEditionComplete(collection, editionId)
   const isPreferred = collection.preferredEditionId === editionId
-  const hasSelection = stickers.some((s) => s.id === selectedStickerId)
+  const selectedIndex = stickers.findIndex((s) => s.id === selectedStickerId)
+  if (selectedIndex >= 0 && detailId !== selectedStickerId) {
+    setDetailId(selectedStickerId)
+  }
+  const detailIndex = stickers.findIndex((s) => s.id === detailId)
+  const detailSticker = detailIndex >= 0 ? stickers[detailIndex] : undefined
+  const closing = selectedIndex < 0
+  const hasSelection = detailSticker !== undefined
+  const isOwned = (stickerId: string) =>
+    ownsSticker(collection, stickerId) && hiddenStickerId !== stickerId
   const percent =
     progress.total === 0 ? 0 : (progress.owned / progress.total) * 100
 
@@ -123,17 +136,28 @@ export function AlbumPage({
               ref={(el) => registerSlotRef?.(sticker.id, el)}
               sticker={sticker}
               placement={getStickerPlacement(editionId, index)}
-              owned={
-                ownsSticker(collection, sticker.id) &&
-                hiddenStickerId !== sticker.id
-              }
+              owned={isOwned(sticker.id)}
               pinned={collection.pinnedStickerId === sticker.id}
-              selected={selectedStickerId === sticker.id}
+              selected={detailId === sticker.id}
               interactive={interactive}
+              onSelect={onSelectSticker}
+            />
+          ))}
+          {detailSticker && (
+            <AlbumStickerDetail
+              key={detailSticker.id}
+              sticker={detailSticker}
+              popoverBelow={
+                getStickerPlacement(editionId, detailIndex).y < 35
+              }
+              owned={isOwned(detailSticker.id)}
+              pinned={collection.pinnedStickerId === detailSticker.id}
+              closing={closing}
+              onExited={() => setDetailId(null)}
               onSelect={onSelectSticker}
               onPin={onPin}
             />
-          ))}
+          )}
         </div>
 
         <footer className="mt-[2cqw] flex h-[7cqw] items-center gap-[3cqw]">

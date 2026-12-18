@@ -18,6 +18,7 @@ export function StickerImage({
       src={src}
       alt={silhouette ? '' : alt}
       aria-hidden={silhouette}
+      decoding="async"
       draggable={false}
       className={[
         'select-none object-contain',

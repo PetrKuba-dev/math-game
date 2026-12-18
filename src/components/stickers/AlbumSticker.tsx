@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from 'framer-motion'
 import { forwardRef } from 'react'
 import type { Sticker } from '../../game/engine/gameTypes'
 import {
@@ -15,38 +14,27 @@ interface AlbumStickerProps {
   selected: boolean
   interactive: boolean
   onSelect: (stickerId: string | null) => void
-  onPin: (stickerId: string | null) => void
 }
 
+/**
+ * Grid tile of one sticker. It only ever shows the small thumbnail and its
+ * geometry never changes; the enlarged view is `AlbumStickerDetail`.
+ */
 export const AlbumSticker = forwardRef<HTMLDivElement, AlbumStickerProps>(
   function AlbumSticker(
-    {
-      sticker,
-      placement,
-      owned,
-      pinned,
-      selected,
-      interactive,
-      onSelect,
-      onPin,
-    },
+    { sticker, placement, owned, pinned, selected, interactive, onSelect },
     ref,
   ) {
-    const popoverBelow = placement.y < 35
-
     return (
       <div
         ref={ref}
         data-sticker-slot={sticker.id}
-        className={[
-          'absolute aspect-square transition-[transform, opacity] duration-300',
-          selected ? 'z-30 bg-arcade-bg-paper/90 pl-10 pt-20 pb-5 rounded-2xl' : 'z-10',
-        ].join(' ')}
+        className="absolute z-10 aspect-square"
         style={{
-          left: selected ? '50%' : `${placement.x}%`,
-          top: selected ? '50%' : `${placement.y}%`,
-          width: selected ? '100%' : `${ALBUM_STICKER_SIZE * placement.scale}%`,
-          transform: selected ? 'translate(-50%, -50%) rotate(0deg)' : `translate(-50%, -50%) rotate(${placement.rotate}deg)`,
+          left: `${placement.x}%`,
+          top: `${placement.y}%`,
+          width: `${ALBUM_STICKER_SIZE * placement.scale}%`,
+          transform: `translate(-50%, -50%) rotate(${placement.rotate}deg)`,
         }}
       >
         {owned ? (
@@ -55,16 +43,15 @@ export const AlbumSticker = forwardRef<HTMLDivElement, AlbumStickerProps>(
             aria-label={`${sticker.name}${pinned ? ' (připnuto)' : ''}`}
             aria-expanded={selected}
             disabled={!interactive}
-            className={`cursor-pointer album-sticker-shadow block size-full transition-transform duration-150 ${!selected ? 'hover:scale-105 active:scale-95'  : ''}}`}
+            className={`cursor-pointer album-sticker-shadow block size-full transition-transform duration-150 hover:scale-105 active:scale-95 ${selected ? 'invisible' : ''}`}
             onClick={(event) => {
               event.stopPropagation()
-              onSelect(selected ? null : sticker.id)
+              onSelect(sticker.id)
             }}
           >
             <StickerImage
-              src={sticker.image}
-              // alt={sticker.name}
-              className={`size-full ${pinned && !selected ? 'sticker-pinned' : ''}`}
+              src={sticker.thumbnail}
+              className={`size-full ${pinned ? 'sticker-pinned' : ''}`}
             />
           </button>
         ) : (
@@ -73,117 +60,21 @@ export const AlbumSticker = forwardRef<HTMLDivElement, AlbumStickerProps>(
             aria-label="Neznámá samolepka"
             aria-expanded={selected}
             disabled={!interactive}
-            className={`cursor-pointer relative flex size-full items-center justify-center rounded-[22%] transition-transform duration-150 ${!selected ? 'hover:scale-105 active:scale-95' : ''}`}
+            className={`cursor-pointer relative flex size-full items-center justify-center rounded-[22%] transition-transform duration-150 hover:scale-105 active:scale-95 ${selected ? 'invisible' : ''}`}
             onClick={(event) => {
               event.stopPropagation()
-              onSelect(selected ? null : sticker.id)
+              onSelect(sticker.id)
             }}
           >
             <StickerImage
-              src={sticker.image}
+              src={sticker.thumbnail}
               alt=""
               silhouette
-              className={`absolute size-[90%] sticker-silhouette transition-opacity duration-150 ${selected ? 'opacity-[0.8]!' : 'opacity-[0.3]!'}`}
+              className="absolute size-[90%] sticker-silhouette transition-opacity duration-150 opacity-[0.3]!"
             />
-            <span className={`relative font-bold ${selected ? 'text-white text-[max(14px,8cqw)]' : 'text-[max(14px,6cqw)]'}`}>
-              ?
-            </span>
+            <span className="relative font-bold text-[max(14px,6cqw)]">?</span>
           </button>
         )}
-
-        {/* {owned && pinned && !selected && (
-          <span
-            className="pointer-events-none absolute -right-[12%] -top-[14%] text-[max(14px,5cqw)] drop-shadow"
-            aria-hidden
-          >
-            📌
-          </span>
-        )} */}
-
-        <AnimatePresence>
-          {selected && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                transition: { type: 'spring', stiffness: 420, damping: 26, delay: 0.2 },
-              }}
-              exit={{
-                opacity: 0,
-                scale: 0.85,
-                transition: { type: 'spring', stiffness: 420, damping: 26 },
-              }}
-              className="absolute inset-0 z-40 h-fit"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div
-                className={[
-                  'relative mt-2 left-2 h-fit flex w-max max-w-40 flex-col items-center gap-1.5 rounded-2xl bg-arcade-bg px-3 py-2 text-center text-white shadow-xl ring-2 ring-arcade-yellow/70',
-                  popoverBelow ? 'top-full mt-1' : 'bottom-full mb-1',
-                ].join(' ')}
-              >
-
-                <span className="text-base font-semibold">
-                  {owned ? sticker.name : '?'}
-                </span>
-                <div className="flex items-center gap-1 -mt-1">
-                  {Array.from({ length: 3 }).map((_, index) => {
-                    return (
-                      <span
-                        key={index}
-                        aria-hidden
-                        className={
-                          index < sticker.rating
-                            ? 'text-arcade-yellow drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]'
-                            : 'text-white/20'
-                        }
-                        style={{
-                          fontSize: '12px',
-                        }}
-                      >
-                        ⭐
-                      </span>
-                    )
-                  })}
-                </div>
-
-                {owned ? (
-                  <button
-                    type="button"
-                    className={[
-                      'cursor-pointer rounded-xl px-3 py-1 text-xs font-semibold transition active:scale-95',
-                      pinned
-                        ? 'bg-arcade-purple text-white'
-                        : 'bg-arcade-pink text-white',
-                    ].join(' ')}
-                    onClick={() => {
-                      onPin(pinned ? null : sticker.id)
-                      onSelect(null)
-                    }}
-                  >
-                    {pinned ? '📌 Odepnout' : '📌 Připnout'}
-                  </button>
-                ) : (
-                  <span className="text-xs font-semibold text-arcade-yellow">
-                    🪙 {sticker.price}
-                  </span>
-                )}
-              </div>
-              <div className="absolute top-2 right-2 rounded-xl bg-arcade-bg/10">
-                <button
-                    type="button"
-                    className="cursor-pointer text-xs font-semibold transition active:scale-95 px-3 py-2"
-                    onClick={() => {
-                      onSelect(null)
-                    }}
-                  >
-                  ❌
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     )
   },

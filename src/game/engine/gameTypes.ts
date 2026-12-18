@@ -160,6 +160,8 @@ export interface Sticker {
   editionId: string
   name: string
   image: string
+  /** Small preview used in the album grid; `image` is the full-size version. */
+  thumbnail: string
   price: number
   rating: StickerRating
   unlockAtLevel: number

@@ -334,6 +334,7 @@ function buildCatalog(): { editions: StickerEdition[]; stickers: Sticker[] } {
         editionId: def.id,
         name: entry.name,
         image: `/stickers/${def.id}/${entry.slug}.webp`,
+        thumbnail: `/sitckers_thumbnails/${def.id}/${entry.slug}.webp`,
         price: def.prices[entry.index ?? index]!,
         rating: def.ratings[entry.index ?? index]! as StickerRating,
         unlockAtLevel: def.unlockLevels?.[index] ?? 0,
