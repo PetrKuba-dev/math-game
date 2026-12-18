@@ -14,7 +14,8 @@ import {
   type AlbumMode,
 } from '../../game/stickers/albumNavigation'
 import { getTotalProgress } from '../../game/stickers/collection'
-import { EDITIONS } from '../../game/stickers/stickerCatalog'
+import { EDITIONS, getStickersForEdition } from '../../game/stickers/stickerCatalog'
+import { preloadImagesWhenIdle } from '../../services/imagePreload'
 import { loadAlbumPage, saveAlbumPage } from '../../services/storage'
 import { Button } from '../ui/Button'
 import { AlbumBook } from './AlbumBook'
@@ -122,6 +123,18 @@ function AlbumContent({
   useEffect(() => {
     saveAlbumPage(pageIndex)
   }, [pageIndex])
+
+  // Pre-decode the thumbnails of the neighbouring spreads so the flip does not decode them.
+  useEffect(() => {
+    const srcs = [prevPage, nextPage].flatMap((page) =>
+      page === null
+        ? []
+        : getVisiblePages(page, mode, PAGE_COUNT).flatMap((index) =>
+            getStickersForEdition(EDITIONS[index]!.id).map((s) => s.thumbnail),
+          ),
+    )
+    return preloadImagesWhenIdle(srcs)
+  }, [prevPage, nextPage, mode])
 
   const goTo = useCallback((page: number | null) => {
     if (page === null) return

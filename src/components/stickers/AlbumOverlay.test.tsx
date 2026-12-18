@@ -4,8 +4,17 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gameConfig } from '../../config/gameConfig'
 import { createEmptyCollection } from '../../game/stickers/collection'
-import { getStickersForEdition } from '../../game/stickers/stickerCatalog'
+import {
+  EDITIONS,
+  getStickersForEdition,
+} from '../../game/stickers/stickerCatalog'
+import { preloadImagesWhenIdle } from '../../services/imagePreload'
 import { AlbumOverlay } from './AlbumOverlay'
+
+vi.mock('../../services/imagePreload', () => ({
+  preloadImage: vi.fn(),
+  preloadImagesWhenIdle: vi.fn(() => () => {}),
+}))
 
 function stubMatchMedia(wide: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -122,6 +131,20 @@ describe('AlbumOverlay', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: '🔍 Hledat' })[0]!)
     expect(props.onSetPreferred).toHaveBeenCalledWith('dragon-realm')
+  })
+
+  it('preloads thumbnails of the neighbouring spreads only', () => {
+    renderAlbum({ initialEditionId: 'magic-forest' })
+    expect(preloadImagesWhenIdle).toHaveBeenCalled()
+    const srcs = vi.mocked(preloadImagesWhenIdle).mock.calls.at(-1)![0]
+    const nextSpread = getStickersForEdition(EDITIONS[2]!.id).map(
+      (s) => s.thumbnail,
+    )
+    const currentSpread = getStickersForEdition(EDITIONS[0]!.id).map(
+      (s) => s.thumbnail,
+    )
+    expect(srcs).toEqual(expect.arrayContaining(nextSpread))
+    expect(srcs).not.toEqual(expect.arrayContaining(currentSpread))
   })
 
   it('closes on Escape', () => {

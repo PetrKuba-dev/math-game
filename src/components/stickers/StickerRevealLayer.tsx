@@ -2,7 +2,12 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import type { StickerReveal } from '../../game/engine/gameTypes'
 import { getStickerPlacement } from '../../game/stickers/albumLayout'
-import { getEdition, getSticker } from '../../game/stickers/stickerCatalog'
+import {
+  getEdition,
+  getSticker,
+  getStickersForEdition,
+} from '../../game/stickers/stickerCatalog'
+import { preloadImage, preloadImagesWhenIdle } from '../../services/imagePreload'
 import { playSound } from '../../services/sound'
 import { EditionCompleteCelebration } from './EditionCompleteCelebration'
 import { StickerImage } from './StickerImage'
@@ -64,6 +69,15 @@ function RevealSequence({
   const skipIntro = reveal.skipIntro === true
   const [phase, setPhase] = useState<Phase>(skipIntro ? 'highlight' : 'intro')
   const [albumInsertStarted, setAlbumInsertStarted] = useState(skipIntro)
+
+  // Decode the revealed sticker and the target album page before the album mounts.
+  useEffect(() => {
+    const sticker = getSticker(reveal.stickerId)
+    if (sticker) preloadImage(sticker.image)
+    return preloadImagesWhenIdle(
+      getStickersForEdition(reveal.editionId).map((s) => s.thumbnail),
+    )
+  }, [reveal.stickerId, reveal.editionId])
 
   useEffect(() => {
     if (skipIntro) onAddToAlbum(reveal.editionId)
