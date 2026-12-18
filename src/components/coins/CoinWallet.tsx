@@ -67,7 +67,7 @@ function CoinWalletBase({
       : null
 
   const compact = variant === 'compact'
-  const coinSize = compact ? 18 : variant === 'floor' ? 30 : 26
+  const coinSize = compact ? 18 : variant === 'floor' ? 24 : 22
 
   return (
     <div
@@ -91,7 +91,7 @@ function CoinWalletBase({
       </div>
       <div className="coin-wallet-total">
         <img
-          src="/coins/coin.svg"
+          src="/coins/coin.webp"
           alt=""
           className="coin-wallet-total-icon"
           draggable={false}

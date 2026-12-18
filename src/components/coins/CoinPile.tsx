@@ -3,7 +3,7 @@ import { memo, useMemo, useState, type CSSProperties } from 'react'
 import { PILE_SLOTS } from '../../game/economy/coinWallet'
 import type { PileMotion } from './useCoinBalance'
 
-const COIN_SRC = '/coins/coin.svg'
+const COIN_SRC = '/coins/coin.webp'
 
 interface CoinPileProps {
   loose: number
@@ -35,7 +35,7 @@ const LAST_SLOT = PILE_SLOTS.length - 1
 function CoinPileBase({
   loose,
   pileMotion,
-  coinSize = 28,
+  coinSize = 20,
   className = '',
 }: CoinPileProps) {
   const coinStyles = useMemo(() => buildCoinStyles(coinSize), [coinSize])
@@ -90,7 +90,7 @@ function CoinPileBase({
           style={coinStyles[index]}
         />
       ))}
-      {loose > 0 && shineSlot && (
+      {/* {loose > 0 && shineSlot && (
         <span
           className="coin-shine pointer-events-none absolute"
           style={{
@@ -99,7 +99,7 @@ function CoinPileBase({
           }}
           aria-hidden
         />
-      )}
+      )} */}
     </motion.div>
   )
 }

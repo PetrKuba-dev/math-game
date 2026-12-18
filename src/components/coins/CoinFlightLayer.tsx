@@ -1,8 +1,9 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { FlightCoin } from './useCoinBalance'
 
-const COIN_SRC = '/coins/coin.svg'
+const COIN_SRC = '/coins/coin.webp'
+const PATH_STEPS = 8
 
 interface CoinFlightLayerProps {
   flights: FlightCoin[]
@@ -22,16 +23,67 @@ function sampleQuad(
   }
 }
 
-function buildPath(flight: FlightCoin): { x: number[]; y: number[] } {
-  const steps = 8
-  const xs: number[] = []
-  const ys: number[] = []
-  for (let i = 0; i <= steps; i += 1) {
-    const p = sampleQuad(i / steps, flight.from, flight.mid, flight.to)
-    xs.push(p.x)
-    ys.push(p.y)
-  }
-  return { x: xs, y: ys }
+/** Piecewise-linear value over evenly spaced keyframes at progress t (0–1). */
+function lerpKeys(keys: readonly number[], t: number): number {
+  const pos = t * (keys.length - 1)
+  const i = Math.min(Math.floor(pos), keys.length - 2)
+  return keys[i]! + (keys[i + 1]! - keys[i]!) * (pos - i)
+}
+
+function buildKeyframes(flight: FlightCoin): Keyframe[] {
+  const outbound = flight.direction === 'out'
+  const scale = outbound ? [1, 1.05, 0.7] : [0.45, 1.15, 0.95]
+  const opacity = outbound ? [1, 1, 0] : [0, 1, 1]
+  const rotate = outbound ? [0, -160, -280] : [0, 200, 360]
+
+  return Array.from({ length: PATH_STEPS + 1 }, (_, i) => {
+    const t = i / PATH_STEPS
+    const p = sampleQuad(t, flight.from, flight.mid, flight.to)
+    return {
+      offset: t,
+      opacity: lerpKeys(opacity, t),
+      transform: `translate3d(${p.x}px, ${p.y}px, 0) rotate(${lerpKeys(rotate, t)}deg) scale(${lerpKeys(scale, t)})`,
+    }
+  })
+}
+
+/**
+ * One flying coin driven by the Web Animations API (transform + opacity only),
+ * so it keeps running on the compositor even when the main thread is busy.
+ */
+function FlyingCoin({
+  flight,
+  onComplete,
+}: {
+  flight: FlightCoin
+  onComplete: (id: number) => void
+}) {
+  const ref = useRef<HTMLImageElement>(null)
+  const onCompleteRef = useRef(onComplete)
+  onCompleteRef.current = onComplete
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const animation = el.animate(buildKeyframes(flight), {
+      duration: (flight.direction === 'out' ? 0.55 : 0.7) * 1000,
+      delay: flight.delay * 1000,
+      easing: 'ease-in-out',
+      fill: 'both',
+    })
+    animation.onfinish = () => onCompleteRef.current(flight.id)
+    return () => animation.cancel()
+  }, [flight])
+
+  return (
+    <img
+      ref={ref}
+      src={COIN_SRC}
+      alt=""
+      draggable={false}
+      className="absolute top-0 left-0 -mt-2.5 -ml-2.5 size-5 opacity-0 sm:-mt-3 sm:-ml-3 sm:size-6"
+    />
+  )
 }
 
 export function CoinFlightLayer({ flights, onComplete }: CoinFlightLayerProps) {
@@ -39,41 +91,9 @@ export function CoinFlightLayer({ flights, onComplete }: CoinFlightLayerProps) {
 
   return createPortal(
     <div className="pointer-events-none fixed inset-0 z-[200]" aria-hidden>
-      <AnimatePresence>
-        {flights.map((flight) => {
-          const path = buildPath(flight)
-          const outbound = flight.direction === 'out'
-          return (
-            <motion.img
-              key={flight.id}
-              src={COIN_SRC}
-              alt=""
-              draggable={false}
-              initial={{
-                x: flight.from.x - 14,
-                y: flight.from.y - 14,
-                scale: outbound ? 1 : 0.45,
-                opacity: outbound ? 1 : 0,
-                rotate: 0,
-              }}
-              animate={{
-                x: path.x.map((v) => v - 14),
-                y: path.y.map((v) => v - 14),
-                scale: outbound ? [1, 1.05, 0.7] : [0.45, 1.15, 0.95],
-                opacity: outbound ? [1, 1, 0] : [0, 1, 1],
-                rotate: outbound ? [0, -160, -280] : [0, 200, 360],
-              }}
-              transition={{
-                duration: outbound ? 0.55 : 0.7,
-                delay: flight.delay,
-                ease: 'easeInOut',
-              }}
-              onAnimationComplete={() => onComplete(flight.id)}
-              className="absolute top-0 left-0 size-7 drop-shadow-md sm:size-8"
-            />
-          )
-        })}
-      </AnimatePresence>
+      {flights.map((flight) => (
+        <FlyingCoin key={flight.id} flight={flight} onComplete={onComplete} />
+      ))}
     </div>,
     document.body,
   )

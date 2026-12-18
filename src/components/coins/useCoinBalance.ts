@@ -98,6 +98,8 @@ export function useCoinBalance(coins: number): UseCoinBalanceResult {
   }, [])
 
   const setMotionBriefly = useCallback((motion: PileMotion, ms: number) => {
+    // A bounce never restarts or interrupts a running pile motion.
+    if (motion === 'bounce' && packTimer.current !== null) return
     if (packTimer.current !== null) window.clearTimeout(packTimer.current)
     setPileMotion(motion)
     packTimer.current = window.setTimeout(() => {
@@ -117,7 +119,8 @@ export function useCoinBalance(coins: number): UseCoinBalanceResult {
       if (crossed > 0) {
         setMotionBriefly('packing', 560)
         playSound('coinBag')
-      } else {
+      } else if (pendingInRef.current === 0) {
+        // Bounce once, on the last coin of the batch (coins still pop in one by one).
         setMotionBriefly('bounce', 280)
       }
     },

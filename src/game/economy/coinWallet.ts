@@ -1,7 +1,7 @@
 import { mulberry32 } from '../random'
 
 export const COINS_PER_BAG = 100
-export const MAX_FLIGHT_COINS = 12
+export const MAX_FLIGHT_COINS = 6
 export const MAX_VISIBLE_BAGS = 6
 export const MAX_VISIBLE_BAGS_COMPACT = 4
 
@@ -10,7 +10,7 @@ export const MAX_VISIBLE_BAGS_COMPACT = 4
  * Bottom is the widest base; center columns are tallest.
  * Sum must equal COINS_PER_BAG.
  */
-export const PILE_COLUMN_MAX = [4, 8, 14, 11, 15, 13, 9, 12, 6, 8] as const
+export const PILE_COLUMN_MAX = [8, 15, 19, 16, 21, 14, 9] as const
 
 export interface CoinSplit {
   bags: number
@@ -100,12 +100,12 @@ export function buildPileFillOrder(): { column: number; row: number }[] {
 function buildPileSlots(): PileSlot[] {
   const order = buildPileFillOrder()
   const colCount = PILE_COLUMN_MAX.length
-  const xLeft = 0
-  const xRight = 88
+  const xLeft = 18
+  const xRight = 82
   const yBottom = 90
   const skew = 20
   /** Vertical step between stacked coins (% of pile). Heavy overlap = front view. */
-  const yStep = 5
+  const yStep = 6
   const rng = mulberry32(0xc01_fa11)
 
   return order.map(({ column, row }) => {
@@ -141,9 +141,9 @@ const BAG_Y_NUDGE = [0, 1.5, -1, 1, -1.5, 0.5] as const
  */
 export function buildBagSlots(maxVisible: number = MAX_VISIBLE_BAGS): BagSlot[] {
   const count = Math.max(1, Math.min(MAX_VISIBLE_BAGS, Math.floor(maxVisible)))
-  const xLeft = 8
-  const xRight = 60
-  const yBase = -10
+  const xLeft = 80
+  const xRight = 20
+  const yBase = -5
 
   return Array.from({ length: count }, (_, i) => {
     const t = count === 1 ? 0.5 : i / (count - 1)

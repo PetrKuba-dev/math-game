@@ -66,7 +66,7 @@ export function FeedbackOverlay({ feedback, bossName }: FeedbackOverlayProps) {
           >
             +{feedback.earnedCoins}{' '}
             <img
-              src="/coins/coin.svg"
+              src="/coins/coin.webp"
               alt=""
               className="inline-block size-5 align-[-0.15em] sm:size-6"
               draggable={false}
