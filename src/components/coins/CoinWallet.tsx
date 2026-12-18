@@ -1,5 +1,5 @@
 import { motion, useSpring, useTransform } from 'framer-motion'
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import {
   COINS_PER_BAG,
   MAX_VISIBLE_BAGS,
@@ -38,7 +38,7 @@ function AnimatedTotal({ value }: { value: number }) {
   return <motion.span>{display}</motion.span>
 }
 
-export function CoinWallet({
+function CoinWalletBase({
   coins,
   variant = 'column',
   className = '',
@@ -104,3 +104,6 @@ export function CoinWallet({
     </div>
   )
 }
+
+/** All props are primitives, so the wallet skips re-renders (e.g. boost ticks) unless coins change. */
+export const CoinWallet = memo(CoinWalletBase)

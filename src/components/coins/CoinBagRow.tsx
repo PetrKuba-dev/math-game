@@ -1,4 +1,5 @@
 import { AnimatePresence } from 'framer-motion'
+import { memo } from 'react'
 import {
   MAX_VISIBLE_BAGS,
   MAX_VISIBLE_BAGS_COMPACT,
@@ -14,7 +15,7 @@ interface CoinBagRowProps {
   newestBagIndex?: number | null
 }
 
-export function CoinBagRow({
+function CoinBagRowBase({
   bags,
   compact = false,
   className = '',
@@ -47,3 +48,5 @@ export function CoinBagRow({
     </div>
   )
 }
+
+export const CoinBagRow = memo(CoinBagRowBase)
