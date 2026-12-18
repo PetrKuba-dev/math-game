@@ -115,7 +115,7 @@ export function createInitialState(
     shopOffer: [],
     shopDiscount: null,
     stickerReveal: null,
-    boostRemainingMs: 0,
+    boostActive: false,
     boss: null,
     chest: null,
     lastBossId: null,
@@ -148,7 +148,7 @@ function enterShop(state: GameState, level: number, seed: number): GameState {
     shopOffer,
     shopDiscount: pickShopDiscount(seed),
     stickerReveal: null,
-    boostRemainingMs: 0,
+    boostActive: false,
     boss: null,
     chest: null,
   }
@@ -263,7 +263,7 @@ function goToNextAfterLevel(
       phase: 'gameOver',
       task: null,
       feedback: null,
-      boostRemainingMs: 0,
+      boostActive: false,
       bestLevel: Math.max(state.bestLevel, completedLevel),
     }
   }
@@ -279,7 +279,7 @@ function goToNextAfterLevel(
       task: null,
       feedback: null,
       hintUsedOnTask: false,
-      boostRemainingMs: 0,
+      boostActive: false,
     }
   }
 
@@ -335,7 +335,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
       if (correct) {
         const base = taskReward(state, state.task)
-        const boosted = state.boostRemainingMs > 0
+        const boosted = state.boostActive
         const earned = boosted ? base * gameConfig.boost.multiplier : base
         return {
           ...state,
@@ -390,7 +390,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           phase: 'gameOver',
           task: null,
           feedback: null,
-          boostRemainingMs: 0,
+          boostActive: false,
           bestLevel: Math.max(state.bestLevel, completedLevel),
         }
       }
@@ -447,23 +447,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'USE_BOOST': {
       if (state.phase !== 'playing' || !state.task || state.boss) return state
-      if (state.boostRemainingMs > 0) return state
+      if (state.boostActive) return state
       const nextInventory = consumeItem(state.inventory, 'boost')
       if (!nextInventory) return state
       return {
         ...state,
         inventory: nextInventory,
-        boostRemainingMs: gameConfig.boost.durationMs,
+        boostActive: true,
       }
     }
 
-    case 'TICK': {
-      if (state.phase !== 'playing' || state.boostRemainingMs <= 0) return state
-      if (action.deltaMs <= 0) return state
-      return {
-        ...state,
-        boostRemainingMs: Math.max(0, state.boostRemainingMs - action.deltaMs),
-      }
+    case 'BOOST_END': {
+      // The countdown itself lives outside the reducer (see useGame).
+      if (state.phase !== 'playing' || !state.boostActive) return state
+      return { ...state, boostActive: false }
     }
 
     case 'BUY': {

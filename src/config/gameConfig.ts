@@ -32,7 +32,8 @@ export const gameConfig = {
   boost: {
     durationMs: 30000,
     multiplier: 2,
-    tickMs: 100,
+    /** Refresh interval of the BoostBar only (not of the game state). */
+    tickMs: 250,
   },
   boss: {
     /** Coins the thief takes when the player has no items. */

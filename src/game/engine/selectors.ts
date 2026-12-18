@@ -28,7 +28,7 @@ export function canUseBoost(state: GameState): boolean {
   return (
     state.phase === 'playing' &&
     state.inventory.boost > 0 &&
-    state.boostRemainingMs === 0 &&
+    !state.boostActive &&
     state.task !== null &&
     state.boss === null
   )

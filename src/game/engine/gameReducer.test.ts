@@ -194,13 +194,13 @@ describe('gameReducer', () => {
     const state = playing({ inventory: { ...emptyInv, boost: 2 } })
     const next = gameReducer(state, { type: 'USE_BOOST' })
     expect(next.inventory.boost).toBe(1)
-    expect(next.boostRemainingMs).toBe(gameConfig.boost.durationMs)
+    expect(next.boostActive).toBe(true)
   })
 
   it('blocks boost while already active or without stock', () => {
     const active = playing({
       inventory: { ...emptyInv, boost: 1 },
-      boostRemainingMs: 5000,
+      boostActive: true,
     })
     expect(gameReducer(active, { type: 'USE_BOOST' })).toEqual(active)
 
@@ -208,23 +208,23 @@ describe('gameReducer', () => {
     expect(gameReducer(empty, { type: 'USE_BOOST' })).toEqual(empty)
   })
 
-  it('tick decreases boost time and clamps at zero', () => {
-    const state = playing({ boostRemainingMs: 250 })
-    const mid = gameReducer(state, { type: 'TICK', deltaMs: 100 })
-    expect(mid.boostRemainingMs).toBe(150)
-    const done = gameReducer(mid, { type: 'TICK', deltaMs: 500 })
-    expect(done.boostRemainingMs).toBe(0)
+  it('BOOST_END deactivates boost only while playing', () => {
+    const state = playing({ boostActive: true })
+    expect(gameReducer(state, { type: 'BOOST_END' }).boostActive).toBe(false)
 
     const outside = gameReducer(
       { ...state, phase: 'feedback' },
-      { type: 'TICK', deltaMs: 100 },
+      { type: 'BOOST_END' },
     )
-    expect(outside.boostRemainingMs).toBe(250)
+    expect(outside.boostActive).toBe(true)
+
+    const idle = playing({ boostActive: false })
+    expect(gameReducer(idle, { type: 'BOOST_END' })).toBe(idle)
   })
 
   it('doubles reward while boost is active', () => {
     const state = playing({
-      boostRemainingMs: 10000,
+      boostActive: true,
       task: task({ reward: 3 }),
     })
     const next = gameReducer(state, { type: 'ANSWER', value: 2 })
@@ -236,7 +236,7 @@ describe('gameReducer', () => {
   it('applies boost after hint penalty', () => {
     const state = playing({
       inventory: { ...emptyInv, hint: 1 },
-      boostRemainingMs: 10000,
+      boostActive: true,
       task: task({ reward: 5 }),
     })
     const hinted = gameReducer(state, { type: 'USE_HINT', seed: 1 })
@@ -250,19 +250,19 @@ describe('gameReducer', () => {
   it('clears boost on shop entry and restart', () => {
     const atShopLevel = playing({
       level: 10,
-      boostRemainingMs: 12000,
+      boostActive: true,
       hearts: 5,
     })
     const feedback = gameReducer(atShopLevel, { type: 'ANSWER', value: 2 })
     const shop = gameReducer(feedback, { type: 'ADVANCE', seed: 1 })
     expect(shop.phase).toBe('shop')
-    expect(shop.boostRemainingMs).toBe(0)
+    expect(shop.boostActive).toBe(false)
 
     const restarted = gameReducer(
-      playing({ boostRemainingMs: 8000 }),
+      playing({ boostActive: true }),
       { type: 'RESTART' },
     )
-    expect(restarted.boostRemainingMs).toBe(0)
+    expect(restarted.boostActive).toBe(false)
   })
 
   it('opens shop after levels 10, 20, 30', () => {
@@ -340,7 +340,7 @@ describe('gameReducer', () => {
     const shop = gameReducer(state, { type: 'USE_SKIP', seed: 55 })
     expect(shop.phase).toBe('shop')
     expect(shop.shopOffer.length).toBeGreaterThan(0)
-    expect(shop.boostRemainingMs).toBe(0)
+    expect(shop.boostActive).toBe(false)
   })
 
   it('buys a sticker from the shop offer', () => {
@@ -500,7 +500,7 @@ describe('boss fight', () => {
   }
 
   it('offers the boss choice after level 9 and clears the boost', () => {
-    const answered = gameReducer(playing({ level: 9, boostRemainingMs: 5000 }), {
+    const answered = gameReducer(playing({ level: 9, boostActive: true }), {
       type: 'ANSWER',
       value: 2,
     })
@@ -508,7 +508,7 @@ describe('boss fight', () => {
     expect(next.phase).toBe('bossChoice')
     expect(next.level).toBe(9)
     expect(next.task).toBeNull()
-    expect(next.boostRemainingMs).toBe(0)
+    expect(next.boostActive).toBe(false)
   })
 
   it('also offers the boss choice when level 9 is skipped', () => {

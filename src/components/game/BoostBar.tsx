@@ -1,11 +1,32 @@
+import { useEffect, useState } from 'react'
 import { gameConfig } from '../../config/gameConfig'
 
 interface BoostBarProps {
-  remainingMs: number
+  active: boolean
+  /** Reads the countdown owned by `useGame` (not React state). */
+  getRemainingMs: () => number
 }
 
-export function BoostBar({ remainingMs }: BoostBarProps) {
-  if (remainingMs <= 0) return null
+export function BoostBar({ active, getRemainingMs }: BoostBarProps) {
+  // The countdown is local to this component, so ticking only re-renders
+  // the bar and never the rest of the game.
+  const [remainingMs, setRemainingMs] = useState(() =>
+    active ? getRemainingMs() : 0,
+  )
+
+  useEffect(() => {
+    if (!active) {
+      setRemainingMs(0)
+      return
+    }
+    setRemainingMs(getRemainingMs())
+    const id = window.setInterval(() => {
+      setRemainingMs(getRemainingMs())
+    }, gameConfig.boost.tickMs)
+    return () => window.clearInterval(id)
+  }, [active, getRemainingMs])
+
+  if (!active || remainingMs <= 0) return null
 
   const duration = gameConfig.boost.durationMs
   const ratio = Math.min(1, Math.max(0, remainingMs / duration))

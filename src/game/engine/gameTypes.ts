@@ -112,7 +112,8 @@ export interface GameState {
   collection: CollectionState
   shopOffer: string[]
   stickerReveal: StickerReveal | null
-  boostRemainingMs: number
+  /** Whether the golden boost is running. The countdown lives in `useGame`. */
+  boostActive: boolean
   shopDiscount: ShopDiscount | null
   boss: BossState | null
   chest: ChestReward | null

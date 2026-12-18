@@ -21,6 +21,8 @@ import { getBoss } from '../../game/boss/bossConfig'
 interface GameLayoutProps {
   state: GameState
   albumOpen: boolean
+  /** Reads the boost countdown (kept outside React state). */
+  getBoostRemainingMs: () => number
   onAnswer: (value: number | ComparisonSign | string) => void
   onUseItem: (id: InventoryItemId) => void
   onToggleSound: () => void
@@ -31,6 +33,7 @@ interface GameLayoutProps {
 export function GameLayout({
   state,
   albumOpen,
+  getBoostRemainingMs,
   onAnswer,
   onUseItem,
   onToggleSound,
@@ -60,7 +63,7 @@ export function GameLayout({
 
   if (!state.task && state.phase === 'playing') return null
 
-  const boostActive = state.boostRemainingMs > 0
+  const boostActive = state.boostActive
   const boss = state.boss
 
   return (
@@ -131,7 +134,7 @@ export function GameLayout({
               bossName={boss ? getBoss(boss.id).name : null}
             />
           )}
-          <BoostBar remainingMs={state.boostRemainingMs} />
+          <BoostBar active={boostActive} getRemainingMs={getBoostRemainingMs} />
         </section>
 
         <div className="hidden lg:h-full lg:flex lg:w-56 lg:flex-col lg:gap-4 lg:justify-between">

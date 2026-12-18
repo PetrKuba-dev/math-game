@@ -51,7 +51,8 @@ export function useGame(options: { paused?: boolean } = {}) {
   const stateRef = useRef(state)
   stateRef.current = state
   const lastSavedKey = useRef('')
-  const boostTickAt = useRef<number | null>(null)
+  const boostRemainingMs = useRef(0)
+  const boostRunningSince = useRef<number | null>(null)
   const [savedLevel, setSavedLevel] = useState<number | null>(
     () => loadRunCheckpoint()?.level ?? null,
   )
@@ -115,41 +116,57 @@ export function useGame(options: { paused?: boolean } = {}) {
     }
   }, [])
 
+  // Boost countdown lives outside React state, so it never re-renders the
+  // game. The reducer only knows `boostActive`; a single timeout dispatches
+  // BOOST_END. The countdown pauses while the album is open or outside the
+  // `playing` phase (e.g. during feedback).
+  const getBoostRemainingMs = useCallback(() => {
+    const startedAt = boostRunningSince.current
+    if (startedAt === null) return boostRemainingMs.current
+    return Math.max(0, boostRemainingMs.current - (performance.now() - startedAt))
+  }, [])
+
   useEffect(() => {
-    const active =
-      !paused && state.phase === 'playing' && state.boostRemainingMs > 0
-    if (!active) {
-      boostTickAt.current = null
+    if (!state.boostActive) {
+      boostRemainingMs.current = 0
+      boostRunningSince.current = null
       return
     }
+    if (paused || state.phase !== 'playing') return
 
-    boostTickAt.current = performance.now()
-    const id = window.setInterval(() => {
-      const now = performance.now()
-      const last = boostTickAt.current ?? now
-      boostTickAt.current = now
-      const deltaMs = Math.max(0, Math.round(now - last))
-      if (deltaMs > 0) dispatch({ type: 'TICK', deltaMs })
-    }, gameConfig.boost.tickMs)
+    const startedAt = performance.now()
+    boostRunningSince.current = startedAt
+    const id = window.setTimeout(() => {
+      boostRemainingMs.current = 0
+      boostRunningSince.current = null
+      dispatch({ type: 'BOOST_END' })
+    }, boostRemainingMs.current)
 
     return () => {
-      window.clearInterval(id)
-      boostTickAt.current = null
+      window.clearTimeout(id)
+      // Freeze the remaining time so a pause/resume continues from here.
+      if (boostRunningSince.current === startedAt) {
+        boostRemainingMs.current = Math.max(
+          0,
+          boostRemainingMs.current - (performance.now() - startedAt),
+        )
+        boostRunningSince.current = null
+      }
     }
-  }, [paused, state.phase, state.boostRemainingMs > 0])
+  }, [paused, state.phase, state.boostActive])
 
   // Sound when the boost runs out on its own.
-  const prevBoostMs = useRef(state.boostRemainingMs)
+  const prevBoostActive = useRef(state.boostActive)
   useEffect(() => {
     if (
-      prevBoostMs.current > 0 &&
-      state.boostRemainingMs === 0 &&
+      prevBoostActive.current &&
+      !state.boostActive &&
       state.phase === 'playing'
     ) {
       playSound('boostEnd')
     }
-    prevBoostMs.current = state.boostRemainingMs
-  }, [state.boostRemainingMs, state.phase])
+    prevBoostActive.current = state.boostActive
+  }, [state.boostActive, state.phase])
 
   const safeDispatch = useCallback((action: GameAction) => {
     unlockAudio()
@@ -263,6 +280,11 @@ export function useGame(options: { paused?: boolean } = {}) {
 
   const useBoost = useCallback(() => {
     const ok = canUseBoost(stateRef.current)
+    // Set before dispatch so BoostBar reads a full countdown on first render.
+    if (ok) {
+      boostRemainingMs.current = gameConfig.boost.durationMs
+      boostRunningSince.current = null
+    }
     safeDispatch({ type: 'USE_BOOST' })
     if (ok) playSound('boost')
   }, [safeDispatch])
@@ -370,5 +392,6 @@ export function useGame(options: { paused?: boolean } = {}) {
     claimChest,
     restart,
     toggleSound,
+    getBoostRemainingMs,
   }
 }

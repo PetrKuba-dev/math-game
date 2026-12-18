@@ -38,6 +38,7 @@ export default function App() {
     skipBoss,
     claimChest,
     toggleSound,
+    getBoostRemainingMs,
   } = useGame({ paused: albumOpen })
   const [albumInitialEditionId, setAlbumInitialEditionId] = useState<
     string | null
@@ -145,6 +146,7 @@ export default function App() {
           <GameLayout
             state={state}
             albumOpen={albumOpen}
+            getBoostRemainingMs={getBoostRemainingMs}
             onAnswer={answer}
             onUseItem={onUseItem}
             onToggleSound={toggleSound}

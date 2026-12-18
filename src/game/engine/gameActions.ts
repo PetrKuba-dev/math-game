@@ -22,7 +22,7 @@ export type GameAction =
   | { type: 'USE_SKIP'; seed: number }
   | { type: 'USE_POTION' }
   | { type: 'USE_BOOST' }
-  | { type: 'TICK'; deltaMs: number }
+  | { type: 'BOOST_END' }
   | { type: 'BUY'; itemId: InventoryItemId }
   | { type: 'BUY_STICKER'; stickerId: string }
   | { type: 'DISMISS_STICKER_REVEAL' }
