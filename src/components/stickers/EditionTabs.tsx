@@ -36,34 +36,52 @@ export function EditionTabs({
             title={edition.name}
             onClick={() => onSelect(page)}
             className={[
-              'cursor-pointer relative flex min-h-8 flex-1 items-center justify-center rounded-r-lg text-base shadow-md transition-all duration-200 sm:text-lg',
-              active
-                ? 'w-11 brightness-110 sm:w-12'
-                : 'w-8 brightness-75 hover:w-10 hover:brightness-95 sm:w-10',
+              // Fixed footprint (the widest tab): the "tab sticks out" effect is done with
+              // transforms only, so turning a page never triggers a layout change.
+              'group cursor-pointer relative flex min-h-8 w-11 flex-1 items-center justify-center text-base sm:w-12 sm:text-lg',
+              active ? 'brightness-110' : 'brightness-75 hover:brightness-95',
             ].join(' ')}
-            style={{
-              background: edition.id === BOSS_EDITION_ID 
-                ? 'linear-gradient(90deg,rgba(237, 230, 12, 1) 0%, rgba(237, 38, 12, 1) 25%, rgba(66, 16, 230, 1) 56%, rgba(32, 160, 214, 1) 72%, rgba(32, 214, 59, 1) 100%)' 
-                : `linear-gradient(90deg, ${edition.color} 0%, ${edition.color} 60%, ${edition.accent} 140%)`,
-              boxShadow: active
-                ? `0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 10px rgba(0, 0, 0, 0.4)`
-                : undefined,
-            }}
           >
-            <span aria-hidden className="drop-shadow text-2xl">
-              {edition.icon}
-            </span>
-            {(preferred || complete) && (
-              <span
-                aria-hidden
-                className={[
-                  'absolute -right-1.5 -top-1 flex size-4 items-center justify-center rounded-full text-[9px] shadow',
-                  complete ? 'bg-arcade-yellow' : 'bg-arcade-cyan',
-                ].join(' ')}
-              >
-                {complete ? '⭐' : '🔍'}
+            <span
+              aria-hidden
+              className={[
+                'absolute inset-0 origin-left rounded-r-lg shadow-md transition-transform duration-200',
+                active
+                  ? ''
+                  : 'scale-x-[0.727] group-hover:scale-x-[0.909] sm:scale-x-[0.833] sm:group-hover:scale-x-[0.833]',
+              ].join(' ')}
+              style={{
+                background: edition.id === BOSS_EDITION_ID 
+                  ? 'linear-gradient(90deg,rgba(237, 230, 12, 1) 0%, rgba(237, 38, 12, 1) 25%, rgba(66, 16, 230, 1) 56%, rgba(32, 160, 214, 1) 72%, rgba(32, 214, 59, 1) 100%)' 
+                  : `linear-gradient(90deg, ${edition.color} 0%, ${edition.color} 60%, ${edition.accent} 140%)`,
+                boxShadow: active
+                  ? `0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 10px rgba(0, 0, 0, 0.4)`
+                  : undefined,
+              }}
+            />
+            <span
+              className={[
+                'absolute inset-0 flex items-center justify-center transition-transform duration-200',
+                active
+                  ? ''
+                  : '-translate-x-1.5 group-hover:-translate-x-0.5 sm:-translate-x-1 sm:group-hover:-translate-x-1',
+              ].join(' ')}
+            >
+              <span aria-hidden className="drop-shadow text-2xl">
+                {edition.icon}
               </span>
-            )}
+              {(preferred || complete) && (
+                <span
+                  aria-hidden
+                  className={[
+                    'absolute -right-1.5 -top-1 flex size-4 items-center justify-center rounded-full text-[9px] shadow',
+                    complete ? 'bg-arcade-yellow' : 'bg-arcade-cyan',
+                  ].join(' ')}
+                >
+                  {complete ? '⭐' : '🔍'}
+                </span>
+              )}
+            </span>
           </button>
         )
       })}

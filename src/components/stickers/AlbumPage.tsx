@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import type { CollectionState } from '../../game/engine/gameTypes'
 import {
   ALBUM_FIELD_ASPECT,
@@ -39,7 +39,7 @@ const SIDE_CLASS: Record<AlbumPageSide, string> = {
   single: 'album-paper-single',
 }
 
-export function AlbumPage({
+export const AlbumPage = memo(function AlbumPage({
   editionId,
   side,
   collection,
@@ -133,7 +133,7 @@ export function AlbumPage({
           {stickers.map((sticker, index) => (
             <AlbumSticker
               key={sticker.id}
-              ref={(el) => registerSlotRef?.(sticker.id, el)}
+              registerSlotRef={registerSlotRef}
               sticker={sticker}
               placement={getStickerPlacement(editionId, index)}
               owned={isOwned(sticker.id)}
@@ -204,4 +204,4 @@ export function AlbumPage({
       )}
     </section>
   )
-}
+})

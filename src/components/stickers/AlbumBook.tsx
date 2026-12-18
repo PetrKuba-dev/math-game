@@ -1,11 +1,11 @@
+import { useReducedMotion } from 'framer-motion'
 import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from 'framer-motion'
-import { useEffect, useState, type ReactNode } from 'react'
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import {
   getFlipDirection,
   getVisiblePages,
@@ -31,8 +31,20 @@ interface AlbumBookProps {
   onFlippingChange?: (flipping: boolean) => void
 }
 
-const FLIP_EASE: [number, number, number, number] = [0.645, 0.045, 0.355, 1]
+const SPREAD_EASE = 'cubic-bezier(0.645, 0.045, 0.355, 1)'
+const SPREAD_DURATION_MS = 650
+const SINGLE_EASE = 'ease-in-out'
+const SINGLE_DURATION_MS = 450
 
+const SPREAD_SHADE = 0.35
+const SINGLE_SHADE = 0.3
+
+/**
+ * The flip runs entirely on the compositor (Web Animations on `transform` and
+ * `opacity`), so there is no per-frame JavaScript. The effect easing is applied
+ * to the progress before keyframe offsets are resolved, which means offset 0.5
+ * is always exactly the moment the leaf is edge-on (90deg), whatever the easing.
+ */
 export function AlbumBook({
   pageIndex,
   pageCount,
@@ -43,16 +55,13 @@ export function AlbumBook({
   const [shownPage, setShownPage] = useState(pageIndex)
   const [flip, setFlip] = useState<Flip | null>(null)
   const reduceMotion = useReducedMotion()
-  const rotation = useMotionValue(0)
-  const tilt = useTransform(rotation, (value) => Math.abs(value))
-  const revealShade = useTransform(tilt, [0, 180], [0.35, 0])
-  const frontShade = useTransform(tilt, [0, 90], [0, 0.35])
-  const backShade = useTransform(tilt, [90, 180], [0.35, 0])
-  const singleShade = useTransform(tilt, [0, 90], [0.3, 0])
-  // Show exactly one side of the leaf, based on its angle. `backface-visibility`
-  // alone leaks the front side through the back in Chrome (filters, nested transforms).
-  const frontOpacity = useTransform(tilt, (value) => (value < 90 ? 1 : 0))
-  const backOpacity = useTransform(tilt, (value) => (value < 90 ? 0 : 1))
+
+  const leafRef = useRef<HTMLDivElement>(null)
+  const frontFaceRef = useRef<HTMLDivElement>(null)
+  const backFaceRef = useRef<HTMLDivElement>(null)
+  const frontShadeRef = useRef<HTMLDivElement>(null)
+  const backShadeRef = useRef<HTMLDivElement>(null)
+  const staticShadeRef = useRef<HTMLDivElement>(null)
 
   if (!flip && shownPage !== pageIndex) {
     const direction = getFlipDirection(shownPage, pageIndex, mode)
@@ -64,30 +73,86 @@ export function AlbumBook({
     onFlippingChange?.(flip !== null)
   }, [flip, onFlippingChange])
 
-  useEffect(() => {
+  // Layout effect: the animations must be attached before the first paint of the leaf.
+  useLayoutEffect(() => {
     if (!flip) return
-    let start = 0
-    let end = flip.direction === 1 ? -180 : 180
-    if (mode === 'single') {
-      start = flip.direction === 1 ? 0 : -90
-      end = flip.direction === 1 ? -90 : 0
-    }
-    rotation.set(start)
-    let cancelled = false
-    const controls = animate(rotation, end, {
-      duration: mode === 'single' ? 0.45 : 0.75,
-      ease: mode === 'single' ? 'easeInOut' : FLIP_EASE,
-    })
-    controls.then(() => {
-      if (cancelled) return
+    const finish = () => {
       setShownPage(flip.to)
       setFlip(null)
-    })
+    }
+
+    const leaf = leafRef.current
+    if (!leaf || typeof leaf.animate !== 'function') {
+      finish()
+      return
+    }
+
+    const single = mode === 'single'
+    const timing: KeyframeAnimationOptions = {
+      duration: single ? SINGLE_DURATION_MS : SPREAD_DURATION_MS,
+      easing: single ? SINGLE_EASE : SPREAD_EASE,
+      fill: 'both',
+    }
+    const animations: Animation[] = []
+    const run = (el: HTMLElement | null, keyframes: Keyframe[]) => {
+      if (el) animations.push(el.animate(keyframes, timing))
+    }
+
+    if (single) {
+      const forward = flip.direction === 1
+      run(leaf, [
+        { transform: `rotateY(${forward ? 0 : -90}deg)` },
+        { transform: `rotateY(${forward ? -90 : 0}deg)` },
+      ])
+      run(staticShadeRef.current, [
+        { opacity: forward ? SINGLE_SHADE : 0 },
+        { opacity: forward ? 0 : SINGLE_SHADE },
+      ])
+    } else {
+      const end = flip.direction === 1 ? -180 : 180
+      run(leaf, [
+        { transform: 'rotateY(0deg)' },
+        { transform: `rotateY(${end}deg)` },
+      ])
+      // Exactly one side of the leaf is visible, switched at 90deg.
+      // `backface-visibility` alone leaks the front side in Chrome.
+      run(frontFaceRef.current, [
+        { opacity: 1, offset: 0 },
+        { opacity: 1, offset: 0.4999 },
+        { opacity: 0, offset: 0.5 },
+        { opacity: 0, offset: 1 },
+      ])
+      run(backFaceRef.current, [
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.4999 },
+        { opacity: 1, offset: 0.5 },
+        { opacity: 1, offset: 1 },
+      ])
+      run(frontShadeRef.current, [
+        { opacity: 0, offset: 0 },
+        { opacity: SPREAD_SHADE, offset: 0.5 },
+        { opacity: SPREAD_SHADE, offset: 1 },
+      ])
+      run(backShadeRef.current, [
+        { opacity: SPREAD_SHADE, offset: 0 },
+        { opacity: SPREAD_SHADE, offset: 0.5 },
+        { opacity: 0, offset: 1 },
+      ])
+      run(staticShadeRef.current, [
+        { opacity: SPREAD_SHADE },
+        { opacity: 0 },
+      ])
+    }
+
+    let cancelled = false
+    animations[0]!.onfinish = () => {
+      if (!cancelled) finish()
+    }
     return () => {
       cancelled = true
-      controls.stop()
+      animations.forEach((animation) => animation.cancel())
     }
-  }, [flip, mode, rotation])
+  }, [flip, mode])
 
   if (mode === 'single') {
     const current = flip ? flip.from : shownPage
@@ -97,28 +162,41 @@ export function AlbumBook({
         ? flip.from
         : flip.to
       : null
+    // Initial values match the first keyframe, so there is no flash before the animation starts.
+    const leafStart = flip?.direction === -1 ? -90 : 0
+    const shadeStart = flip?.direction === 1 ? SINGLE_SHADE : 0
 
     return (
-      <div className="album-cover relative rounded-2xl p-2 pl-3 sm:p-3 sm:pl-4">
+      <div
+        className={[
+          'album-cover relative rounded-2xl p-2 pl-3 sm:p-3 sm:pl-4',
+          flip ? 'is-flipping' : '',
+        ].join(' ')}
+      >
         <div className="relative [perspective:1600px]">
           <div className="relative">
             {renderPage(staticPage, 'single', flip === null)}
             {flip && (
-              <motion.div
+              <div
+                ref={staticShadeRef}
                 aria-hidden
                 className="pointer-events-none absolute inset-0 bg-black"
-                style={{ opacity: singleShade }}
+                style={{ opacity: shadeStart }}
               />
             )}
           </div>
           {leafPage !== null && (
-            <motion.div
+            <div
+              ref={leafRef}
               aria-hidden
               className="pointer-events-none absolute inset-0 z-20 origin-left"
-              style={{ rotateY: rotation, transformStyle: 'preserve-3d' }}
+              style={{
+                transform: `rotateY(${leafStart}deg)`,
+                transformStyle: 'preserve-3d',
+              }}
             >
               {renderPage(leafPage, 'single', false)}
-            </motion.div>
+            </div>
           )}
         </div>
       </div>
@@ -136,7 +214,12 @@ export function AlbumBook({
   const interactive = flip === null
 
   return (
-    <div className="album-cover relative rounded-2xl p-2 sm:p-3">
+    <div
+      className={[
+        'album-cover relative rounded-2xl p-2 sm:p-3',
+        flip ? 'is-flipping' : '',
+      ].join(' ')}
+    >
       <div className="relative flex [perspective:2200px]">
         <div className="relative">
           {staticLeft !== undefined ? (
@@ -145,10 +228,11 @@ export function AlbumBook({
             <EmptyPage side="left" />
           )}
           {flip && !forward && (
-            <motion.div
+            <div
+              ref={staticShadeRef}
               aria-hidden
               className="pointer-events-none absolute inset-0 bg-black"
-              style={{ opacity: revealShade }}
+              style={{ opacity: SPREAD_SHADE }}
             />
           )}
         </div>
@@ -159,10 +243,11 @@ export function AlbumBook({
             <EmptyPage side="right" />
           )}
           {flip && forward && (
-            <motion.div
+            <div
+              ref={staticShadeRef}
               aria-hidden
               className="pointer-events-none absolute inset-0 bg-black"
-              style={{ opacity: revealShade }}
+              style={{ opacity: SPREAD_SHADE }}
             />
           )}
         </div>
@@ -173,43 +258,48 @@ export function AlbumBook({
         />
 
         {flip && (
-          <motion.div
+          <div
+            ref={leafRef}
             aria-hidden
             className={[
               'pointer-events-none absolute inset-y-0 z-20 w-1/2',
               forward ? 'left-1/2 origin-left' : 'left-0 origin-right',
             ].join(' ')}
-            style={{ rotateY: rotation, transformStyle: 'preserve-3d' }}
+            style={{ transform: 'rotateY(0deg)', transformStyle: 'preserve-3d' }}
           >
-            <motion.div
+            <div
+              ref={frontFaceRef}
               className="album-face absolute inset-0"
-              style={{ opacity: frontOpacity }}
+              style={{ opacity: 1 }}
             >
               {leafFront !== undefined ? (
                 renderPage(leafFront, forward ? 'right' : 'left', false)
               ) : (
                 <EmptyPage side={forward ? 'right' : 'left'} />
               )}
-              <motion.div
+              <div
+                ref={frontShadeRef}
                 className="absolute inset-0 bg-black"
-                style={{ opacity: frontShade }}
+                style={{ opacity: 0 }}
               />
-            </motion.div>
-            <motion.div
+            </div>
+            <div
+              ref={backFaceRef}
               className="album-face absolute inset-0"
-              style={{ rotateY: 180, opacity: backOpacity }}
+              style={{ transform: 'rotateY(180deg)', opacity: 0 }}
             >
               {leafBack !== undefined ? (
                 renderPage(leafBack, forward ? 'left' : 'right', false)
               ) : (
                 <EmptyPage side={forward ? 'left' : 'right'} />
               )}
-              <motion.div
+              <div
+                ref={backShadeRef}
                 className="absolute inset-0 bg-black"
-                style={{ opacity: backShade }}
+                style={{ opacity: SPREAD_SHADE }}
               />
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -79,11 +80,12 @@ export function AlbumOverlay({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
         >
           <button
             type="button"
             aria-label="Zavřít album"
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/80"
             onClick={props.onClose}
           />
           <AlbumContent
@@ -114,7 +116,11 @@ function AlbumContent({
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(
     null,
   )
-  const [flipping, setFlipping] = useState(false)
+  // Only read inside the swipe handler, so it does not need to trigger renders.
+  const flippingRef = useRef(false)
+  const handleFlippingChange = useCallback((flipping: boolean) => {
+    flippingRef.current = flipping
+  }, [])
   const total = getTotalProgress(collection)
   const visiblePages = getVisiblePages(pageIndex, mode, PAGE_COUNT)
   const prevPage = getPrevPage(pageIndex, mode)
@@ -195,7 +201,7 @@ function AlbumContent({
       initial={{ y: 40, opacity: 0, scale: 0.96 }}
       animate={{ y: 0, opacity: 1, scale: 1 }}
       exit={{ y: 24, opacity: 0, scale: 0.98 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28, duration: 0.2 }}
       className="relative z-10 flex max-h-dvh flex-col items-center gap-2 px-2 py-3 sm:gap-3"
       style={{ '--page-w': PAGE_WIDTH[mode] } as CSSProperties}
       onClick={() => setSelectedStickerId(null)}
@@ -230,7 +236,7 @@ function AlbumContent({
           <motion.div
             className="touch-pan-y"
             onPanEnd={(_, info) => {
-              if (flipping) return
+              if (flippingRef.current) return
               if (info.offset.x < -60) goTo(nextPage)
               else if (info.offset.x > 60) goTo(prevPage)
             }}
@@ -240,7 +246,7 @@ function AlbumContent({
               pageCount={PAGE_COUNT}
               mode={mode}
               renderPage={renderPage}
-              onFlippingChange={setFlipping}
+              onFlippingChange={handleFlippingChange}
             />
           </motion.div>
           <EditionTabs

@@ -475,6 +475,17 @@ body {
   drop-shadow(-1px 1px 0 var(--color-sticker-pinned));
 }
 
+/*
+ * While a page is turning, drop the per-sticker filters (each one is its own
+ * offscreen surface that would be re-applied every frame of the 3D rotation).
+ * They come back as soon as the flip ends. `brightness-0` silhouettes are
+ * deliberately kept: without it they would show the real sticker.
+ */
+.is-flipping .album-sticker-shadow,
+.is-flipping .sticker-pinned {
+  filter: none;
+}
+
 .sticker-silhouette {
   background: radial-gradient(
     circle,
