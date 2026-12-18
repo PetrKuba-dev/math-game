@@ -51,7 +51,7 @@ export function FeedbackOverlay({ feedback, bossName }: FeedbackOverlayProps) {
     >
       <div className="rounded-3xl bg-black/50 px-5 py-4 text-center shadow-xl sm:px-8 sm:py-6">
         <div className="mb-2 text-4xl sm:text-5xl">
-          {feedback.correct ? (bossName ? '💥' : '🎉') : '😅'}
+          {feedback.correct ? (bossName ? '💥' : '🎉') : '😯'}
         </div>
         <div className="text-2xl font-bold sm:text-3xl">
           {feedback.correct ? (bossName ? 'Zásah!' : 'Správně!') : 'Škoda!'}

@@ -1,4 +1,4 @@
-import { motion, useAnimationControls } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import type { ComparisonSign, GameState, InventoryItemId } from '../../game/engine/gameTypes'
 import { getTotalProgress } from '../../game/stickers/collection'
@@ -49,17 +49,21 @@ export function GameLayout({
   }, [state.phase])
 
   // Subtle screen shake when a heart is lost.
-  const shake = useAnimationControls()
+  // WAAPI runs the transform on the compositor, off the main thread.
+  const rootRef = useRef<HTMLDivElement>(null)
   const prevHearts = useRef(state.hearts)
   useEffect(() => {
-    if (state.hearts < prevHearts.current) {
-      void shake.start({
-        x: [0, -7, 6, -4, 2, 0],
-        transition: { duration: 0.35, ease: 'easeOut' },
-      })
+    if (
+      state.hearts < prevHearts.current &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      rootRef.current?.animate(
+        [0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translate3d(${x}px,0,0)` })),
+        { duration: 350, easing: 'ease-out' },
+      )
     }
     prevHearts.current = state.hearts
-  }, [state.hearts, shake])
+  }, [state.hearts])
 
   if (!state.task && state.phase === 'playing') return null
 
@@ -77,8 +81,8 @@ export function GameLayout({
         className="boss-backdrop pointer-events-none fixed inset-0 -z-10"
       />
     )}
-    <motion.div
-      animate={shake}
+    <div
+      ref={rootRef}
       className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 p-4 pb-24 sm:gap-4 sm:p-6 lg:pb-6"
     >
       <div className="flex items-center justify-between gap-3">
@@ -154,7 +158,7 @@ export function GameLayout({
         onOpenChange={setInventoryOpen}
         onUse={onUseItem}
       />
-    </motion.div>
+    </div>
     </>
   )
 }
