@@ -30,7 +30,7 @@ function buildCoinStyles(coinSize: number): CSSProperties[] {
   }))
 }
 
-const LAST_SLOT = PILE_SLOTS.length - 1
+// const LAST_SLOT = PILE_SLOTS.length - 1
 
 function CoinPileBase({
   loose,
@@ -53,7 +53,7 @@ function CoinPileBase({
   const unpacking = pileMotion === 'unpacking'
   const bounce = pileMotion === 'bounce'
 
-  const shineSlot = PILE_SLOTS[Math.min(loose - 1, LAST_SLOT)]
+  // const shineSlot = PILE_SLOTS[Math.min(loose - 1, LAST_SLOT)]
 
   return (
     <motion.div
