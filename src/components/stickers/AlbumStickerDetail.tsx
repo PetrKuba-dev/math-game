@@ -61,6 +61,8 @@ export function AlbumStickerDetail({
     fullReady ? '' : 'invisible',
   ].join(' ')
 
+  const price = sticker.price
+
   return (
     <div
       data-sticker-detail={sticker.id}
@@ -174,9 +176,11 @@ export function AlbumStickerDetail({
               {pinned ? '📌 Odepnout' : '📌 Připnout'}
             </button>
           ) : (
+            price && (
             <span className="text-xs font-semibold text-arcade-yellow">
-              🪙 {sticker.price}
-            </span>
+                🪙 {sticker.price}
+              </span>
+            )
           )}
         </div>
         <div className="absolute top-2 right-2 rounded-xl bg-arcade-bg/10">
